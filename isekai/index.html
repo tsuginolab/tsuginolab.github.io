@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>異世界転生したら診断 | tsugino</title>
+<meta name="description" content="名前を入れるだけ。あなたが異世界転生したらどうなるかを診断します。">
+<meta property="og:title" content="異世界転生したら診断">
+<meta property="og:description" content="名前を入れるだけ。あなたの転生先・職業・スキルがわかる">
+<style>
+:root{--bg:#0d0b1f;--card:#1a1636;--gold:#f5c96a;--text:#f2eefc;--sub:#a99fd0;--accent:#8b6cff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:radial-gradient(circle at 50% 0%,#2a1f5c 0%,var(--bg) 60%);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+.wrap{width:100%;max-width:420px}
+h1{text-align:center;font-size:30px;line-height:1.3;margin:12px 0 6px;color:var(--gold);text-shadow:0 0 18px rgba(245,201,106,.5)}
+.lead{text-align:center;color:var(--sub);font-size:14px;margin-bottom:24px}
+.box{background:var(--card);border:1px solid #3a3170;border-radius:18px;padding:20px}
+input{width:100%;font-size:18px;padding:14px;border-radius:12px;border:2px solid #3a3170;background:#110e26;color:var(--text);outline:none}
+input:focus{border-color:var(--accent)}
+button{width:100%;font-size:18px;font-weight:bold;padding:14px;border:none;border-radius:12px;margin-top:12px;cursor:pointer;background:linear-gradient(135deg,#8b6cff,#c86cff);color:#fff}
+button.x{background:#000;border:1px solid #444}
+button.sub{background:#2a2450;font-size:15px}
+.loading{text-align:center;padding:50px 0;display:none}
+.circle{width:90px;height:90px;margin:0 auto 18px;border-radius:50%;border:3px solid var(--gold);border-top-color:transparent;animation:spin 1s linear infinite;box-shadow:0 0 24px rgba(245,201,106,.4)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result{display:none}
+.card{background:linear-gradient(160deg,#241d4d,#15122e);border:2px solid var(--gold);border-radius:18px;padding:20px;position:relative;animation:fade .6s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.name{font-size:14px;color:var(--sub);padding-right:60px}
+.title2{font-size:22px;font-weight:bold;color:var(--gold);margin:6px 0 12px;line-height:1.4}
+.row{border-top:1px dashed #3a3170;padding:10px 0}
+.label{font-size:12px;color:var(--sub)}
+.val{font-size:16px;font-weight:bold;margin-top:2px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.stat{background:#110e26;border-radius:8px;padding:6px;text-align:center;font-size:12px;color:var(--sub)}
+.stat b{display:block;font-size:16px;color:var(--text)}
+.rank{position:absolute;top:12px;right:16px;font-size:32px;font-weight:900;color:var(--gold);text-shadow:0 0 12px rgba(245,201,106,.6)}
+.foot{text-align:center;font-size:12px;color:var(--sub);margin-top:18px}
+.count{text-align:center;font-size:12px;color:var(--sub);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>異世界転生したら<br>診断</h1>
+<p class="lead">名前を入れるだけ。あなたの異世界での運命がわかる</p>
+
+<div class="box" id="form">
+<input id="n" type="text" maxlength="20" placeholder="名前を入力（ニックネームOK）" autocomplete="off">
+<button onclick="run()">転生する</button>
+<p class="count">結果は300億通り以上</p>
+</div>
+
+<div class="loading" id="loading">
+<div class="circle"></div>
+<p>異世界へ転生中…</p>
+</div>
+
+<div class="result" id="result">
+<div class="card" id="card"></div>
+<button class="x" onclick="shareX()">Xでシェアする</button>
+<button class="sub" id="copyBtn" onclick="copyText()">結果をコピー</button>
+<button class="sub" onclick="again()">別の名前で診断する</button>
+</div>
+
+<p class="foot">by tsugino</p>
+</div>
+
+<script>
+var D={
+c:["トラックを避けたら","ゲームを48時間やり続けたら","寝落ちしたら","自販機の下の100円を拾おうとしたら","くしゃみをした瞬間","女神にくじ引きで選ばれて","召喚魔法に巻き込まれて","古本屋で変な本を開いたら","エレベーターのボタンを全部押したら","階段を一段踏み外したら","夢の中で契約書にサインしたら","コンビニのドアを開けたら","昼寝から起きたら","流れ星に願ったら","スマホの謎アプリを開いたら","神様の手違いで","猫を助けたら","目覚ましを10回止めたら","鏡に話しかけたら","お風呂でうとうとしたら"],
+w:["剣と魔法の王国エルディア","魔王が支配する暗黒大陸","空に浮かぶ島々の世界","住民が全員スライムの世界","乙女ゲームの世界","ドラゴンが国を治める世界","永遠に夜が明けない世界","海の底の人魚王国","スマホが神器とされる世界","1日が3時間しかない世界","料理で戦争の勝敗を決める世界","猫が支配する王国","巨大な樹の上にある世界","ダンジョンしかない世界","魔法学園しかない世界","砂漠と古代遺跡の世界","雪に閉ざされた北の帝国","勇者が100万人いる世界","筋肉が通貨の世界","平和すぎて何も起きない世界"],
+f:["ごく普通の村人","エルフ","ドワーフ","吸血鬼","スライム","小さなドラゴン","自動販売機","しゃべる剣","魔王の子ども","猫","ゴブリン","天使","宝箱（ミミック）","スケルトン","オオカミの獣人","妖精","王族","一本の木","温泉","ただの石"],
+j:["勇者","魔王","賢者","聖職者","暗殺者","錬金術師","鍛冶師","モンスターテイマー","吟遊詩人","宿屋の主人","宮廷料理人","大商人","騎士団長","盗賊","占い師","冒険者ギルドの受付","農民","魔道具職人","ネクロマンサー","竜騎士","薬師","図書館の司書","王様","無職","村のパン屋"],
+s:["時間停止（3秒だけ）","鑑定","無限収納","全言語理解","不死身","見た技をコピー","経験値100倍","魔法無効","瞬間移動","動物と話せる","何を食べてもおいしくなる","絶対に道に迷わない","寝ると全回復","運が異常に良い","触れたものを金に変える","天候操作","分身（5体まで）","未来予知（1日先だけ）","声だけで魔物が逃げる","一瞬で料理が完成する","透明化","植物を一瞬で育てる","誰とでも仲良くなれる","重力操作","回復魔法（自分にだけ効く）","逃げ足だけ世界最速","嘘を見抜く","前世の知識（スマホ並み）","1日1回ガチャ","壊れた物を直す"],
+t:["世界を救う予定の者","規格外の新人","伝説の始まり","混沌の申し子","最弱にして最強","辺境のスローライファー","知らないうちに神になった者","魔王より怖い","歩く災厄","癒やしの光","静かなる覇者","ギルドの問題児","王国の切り札","運命に愛された者","二度目の人生を楽しむ者","空気が読めない英雄","腹ペコ勇者","夜明けを呼ぶ者","千年に一人の逸材","気づけば仲間が100人","無自覚チート","最後の希望","影の支配者","森の守り人","永遠の見習い"],
+p:["口の悪い聖剣","方向音痴のドラゴン","元魔王の幼なじみ","食いしん坊の妖精","無口な最強騎士","借金まみれの女神","しゃべるスライム","家出中の王国の姫","謎の黒猫","前世の親友（なぜかゴブリン）","世界最強のおばあちゃん","自称ライバルの勇者","忠実すぎる執事","ポンコツ賢者","伝説のモフモフ"],
+e:["世界を救って銅像が建つ","辺境でカフェを開いて大繁盛","魔王と和解して親友になる","王様になるが仕事が多すぎて逃げる","伝説の冒険者として語り継がれる","のんびり農業で一生を過ごす","新しい国をつくる","最強なのに誰にも気づかれない","ギルドマスターになる","元の世界に戻るが異世界が恋しい","神様にスカウトされる","ダンジョンの経営者になる","世界一のパン屋になる","仲間たちと永遠に旅を続ける","歴史の教科書に載る"]
+};
+function hash(s){var h1=0xdeadbeef,h2=0x41c6ce57;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);}
+function pick(k,n){var a=D[k];return a[hash(n+"|"+k)%a.length];}
+function esc(s){return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function row(l,v){return '<div class="row"><div class="label">'+l+'</div><div class="val">'+v+'</div></div>';}
+function $(id){return document.getElementById(id);}
+var last="";
+function run(){var n=$("n").value.trim();if(!n){$("n").focus();return;}$("form").style.display="none";$("loading").style.display="block";setTimeout(function(){show(n);},1600);}
+function show(n){
+var r=hash(n+"|rank")%100;
+var rk=r<2?"SSS":r<7?"SS":r<20?"S":r<45?"A":r<75?"B":"C";
+var mx={SSS:9999,SS:5000,S:2000,A:900,B:400,C:150}[rk];
+var sn=["筋力","体力","素早さ","知力","魔力","運"];
+var st="";for(var i=0;i<6;i++){st+='<div class="stat">'+sn[i]+"<b>"+(1+hash(n+"|s"+i)%mx)+"</b></div>";}
+var o={};for(var k in D){o[k]=pick(k,n);}
+$("card").innerHTML='<div class="rank">'+rk+'</div><div class="name">'+esc(n)+' さんの転生結果</div><div class="title2">《'+o.t+'》</div>'+row("転生のきっかけ",o.c+"…")+row("転生先",o.w)+row("転生した姿",o.f)+row("職業",o.j)+row("ユニークスキル",o.s)+'<div class="row"><div class="label">ステータス</div><div class="stats">'+st+"</div></div>"+row("運命の出会い",o.p)+row("最後の結末",o.e);
+last="【異世界転生したら診断】\n"+n+"は"+o.w+"に「"+o.f+"」として転生！\n職業："+o.j+"\nスキル："+o.s+"\n二つ名：《"+o.t+"》\nランク："+rk+"\n#異世界転生したら診断\n"+location.href.split("?")[0].split("#")[0];
+$("loading").style.display="none";$("result").style.display="block";$("copyBtn").textContent="結果をコピー";window.scrollTo(0,0);
+}
+function shareX(){window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(last),"_blank");}
+function copyText(){if(navigator.clipboard){navigator.clipboard.writeText(last).then(function(){$("copyBtn").textContent="コピーしました！";});}}
+function again(){$("result").style.display="none";$("form").style.display="block";$("n").value="";$("n").focus();}
+$("n").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){run();}});
+</script>
+</body>
+</html>
