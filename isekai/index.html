@@ -41,6 +41,12 @@ input:focus{border-color:var(--coral)}
 .note{font-size:13px;font-weight:700;color:#22304dcc;text-align:center;margin:14px auto 0;background:#ffffffcc;border-radius:14px;padding:8px 12px;max-width:340px}
 </style>
 <div id="bg" aria-hidden="true"><i id="bgA" style="background-image:url(img/home.jpg)"></i><i id="bgB" style="opacity:0"></i></div>
+<style>
+#snd{position:fixed;top:12px;right:12px;z-index:30;width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 var(--ink);padding:0}
+#snd:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#snd .x{display:none}#snd.off .x{display:block}#snd.off .w{display:none}
+</style>
+<button id="snd" type="button" aria-pressed="true" aria-label="音をオフにする"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22304d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#22304d"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 <main class="wrap">
   <section id="start">
     <div class="head">
@@ -115,7 +121,7 @@ input:focus{border-color:var(--coral)}
   <div class="flash" id="flash"></div>
 
 <style>
-#res{display:none}
+#res{display:none;padding-top:46px}
 .cw{position:relative}
 .burst{position:absolute;left:50%;top:40%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:repeating-conic-gradient(var(--rc) 0 8deg,transparent 8deg 22deg);opacity:.35;animation:spin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 25%,transparent 65%);mask:radial-gradient(circle,#000 25%,transparent 65%);pointer-events:none;display:none}
 .cw.hi .burst{display:block}
@@ -244,6 +250,7 @@ function reveal(){
   w.className="";$("start").style.display="none";
   show(last);setBg(last.theme);$("res").style.display="block";scrollTo(0,0);
   f.classList.remove("on");void f.offsetWidth;f.classList.add("on");busy=false;
+  sfx.boom();sfx.reveal(last.rar);bgmDuck(false);
 }
 
 $("f").addEventListener("submit",e=>{
@@ -252,15 +259,77 @@ $("f").addEventListener("submit",e=>{
   const v=$("name").value;
   if(!v.trim()){$("err").textContent="名前を入れてね";$("f").classList.remove("shake");void $("f").offsetWidth;$("f").classList.add("shake");return}
   $("err").textContent="";$("name").blur();
-  last=roll(v);busy=true;preload();
+  last=roll(v);busy=true;preload();ensureAudio();bgmStart();sfx.pop();
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){reveal();return}
   const w=$("warp");w.className="on";setMsg(STEPS[0]);
   void w.offsetWidth;w.classList.add("go2");
+  bgmDuck(true);sfx.warp(2.9);
   setTimeout(()=>setMsg(STEPS[1]),700);
   setTimeout(()=>setMsg(STEPS[2]),1400);
-  setTimeout(()=>{setMsg(STEPS[3]);w.classList.add("p2")},2100);
+  setTimeout(()=>{setMsg(STEPS[3]);w.classList.add("p2");sfx.whoosh()},2100);
   setTimeout(reveal,2900);
 });
+
+
+/* ===== サウンド（効果音・BGMは全部その場で合成。音源ファイルなし） ===== */
+const SND={ac:null,master:null,bgm:null,sfx:null,muted:false,bgmOn:false,next:0,step:0,timer:null};
+try{SND.muted=localStorage.getItem("isekai_mute")==="1"}catch(_){}
+function ensureAudio(){
+  if(SND.ac){if(SND.ac.state==="suspended")SND.ac.resume();return true}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  const ac=new AC();SND.ac=ac;SND.master=ac.createGain();SND.master.gain.value=SND.muted?0:.9;SND.master.connect(ac.destination);
+  SND.bgm=ac.createGain();SND.bgm.gain.value=.16;SND.bgm.connect(SND.master);
+  SND.sfx=ac.createGain();SND.sfx.gain.value=.55;SND.sfx.connect(SND.master);
+  return true;
+}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function osc(type,f,t,d,g,dest,f2){const ac=SND.ac,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(dest);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,g,ftype,f1,f2,dest){const ac=SND.ac,n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
+  const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type=ftype;fl.frequency.setValueAtTime(f1,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+  const v=ac.createGain();v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+d*.3);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(v);v.connect(dest||SND.sfx);s.start(t)}
+const sfx={
+  ok(){return SND.ac&&!SND.muted},
+  pop(){if(!this.ok())return;const t=SND.ac.currentTime;osc("sine",520,t,.12,.6,SND.sfx,1150);osc("triangle",1040,t,.08,.2,SND.sfx)},
+  click(){if(!this.ok())return;const t=SND.ac.currentTime;osc("square",900,t,.05,.15,SND.sfx,700)},
+  sparkle(t0,d,n,g){for(let i=0;i<n;i++){const t=t0+Math.random()*d,f=2200+Math.random()*2000;osc("sine",f,t,.18,g*(.5+Math.random()*.5),SND.sfx,f*1.04)}},
+  warp(d){if(!this.ok())return;const ac=SND.ac,t=ac.currentTime;
+    const o=ac.createOscillator(),o2=ac.createOscillator(),v=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+    o.type="sawtooth";o2.type="sine";o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(330,t+d);o2.frequency.setValueAtTime(220,t);o2.frequency.exponentialRampToValueAtTime(660,t+d);
+    const fl=ac.createBiquadFilter();fl.type="lowpass";fl.frequency.setValueAtTime(500,t);fl.frequency.exponentialRampToValueAtTime(2400,t+d);
+    lfo.frequency.value=7;lg.gain.value=.08;lfo.connect(lg);lg.connect(v.gain);
+    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.22,t+.3);v.gain.setValueAtTime(.22,t+d-.15);v.gain.linearRampToValueAtTime(0,t+d);
+    o.connect(fl);o2.connect(fl);fl.connect(v);v.connect(SND.sfx);[o,o2,lfo].forEach(x=>{x.start(t);x.stop(t+d+.1)});
+    this.sparkle(t+.2,d-.4,22,.12)},
+  whoosh(){if(!this.ok())return;const t=SND.ac.currentTime;noise(t,.55,.5,"bandpass",300,4000)},
+  boom(){if(!this.ok())return;const t=SND.ac.currentTime;osc("sine",130,t,.9,.9,SND.sfx,38);noise(t,.45,.6,"lowpass",900,120);this.sparkle(t,.8,16,.16)},
+  reveal(rar){if(!this.ok())return;const t=SND.ac.currentTime+.06;
+    const sets={N:[60,64,67],R:[62,66,69],SR:[64,68,71,76],SSR:[67,71,74,79],UR:[72,76,79,84,88]};
+    (sets[rar]||sets.N).forEach((m,i)=>osc("square",mtof(m),t+i*.08,rar==="UR"?1.2:.7,.09,SND.sfx));
+    if(rar==="UR"||rar==="SSR"){[60,64,67,72].forEach((m,i)=>osc("triangle",mtof(m),t+.5+i*.11,.9,.14,SND.sfx));this.sparkle(t+.3,1.4,30,.18)}}
+};
+/* BGM：オリジナルの短いファンタジー風ループ（Am-F-C-G） */
+const BPM=100,BEAT=60/BPM;
+const BASS=[45,41,48,43,45,41,48,43],ARP=[[69,72,76],[65,69,72],[67,72,76],[67,71,74]];
+const MEL=[76,0,79,76, 77,76,72,0, 76,74,72,74, 71,0,0,0, 76,79,81,79, 77,76,77,81, 79,76,72,76, 74,0,0,0];
+function bgmTick(){
+  const ac=SND.ac;while(SND.next<ac.currentTime+.25){
+    const s=SND.step,t=SND.next,bar=Math.floor(s/8)%8,e=s%8;
+    if(e===0)osc("sine",mtof(BASS[bar]),t,BEAT*3.6,.5,SND.bgm);
+    if(e===4)osc("sine",mtof(BASS[bar]+12),t,BEAT*1.6,.22,SND.bgm);
+    const ch=ARP[bar%4];osc("triangle",mtof(ch[[0,1,2,1,0,1,2,1][e]]),t,BEAT*.45,.12,SND.bgm);
+    if(e%2===0){const m=MEL[bar*4+e/2];if(m)osc("triangle",mtof(m),t,BEAT*.95,.22,SND.bgm)}
+    SND.step++;SND.next+=BEAT/2}
+}
+function bgmStart(){if(SND.bgmOn||SND.muted||!SND.ac)return;SND.bgmOn=true;SND.next=SND.ac.currentTime+.1;SND.timer=setInterval(bgmTick,80);bgmTick()}
+function bgmDuck(on){if(!SND.ac)return;const t=SND.ac.currentTime;SND.bgm.gain.cancelScheduledValues(t);SND.bgm.gain.setTargetAtTime(on?.03:.16,t,.25)}
+function setMute(m){SND.muted=m;try{localStorage.setItem("isekai_mute",m?"1":"0")}catch(_){}
+  $("snd").setAttribute("aria-pressed",String(!m));$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする");$("snd").classList.toggle("off",m);
+  if(SND.ac)SND.master.gain.setTargetAtTime(m?0:.9,SND.ac.currentTime,.05);
+  if(!m){ensureAudio();bgmStart()}}
+$("snd").addEventListener("click",e=>{e.stopPropagation();setMute(!SND.muted)});
+document.addEventListener("pointerdown",()=>{if(ensureAudio())bgmStart()},{once:true});
+setMute(SND.muted);
 
 const SITE="tsuginolab.github.io/isekai";
 function loadImg(u){return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=u})}
@@ -309,13 +378,13 @@ async function makeImage(d){
   c.font=`900 40px ${ZM}`;c.lineWidth=8;c.strokeStyle=ink;c.strokeText(`@tsuginolab ・ ${SITE}`,W/2,1800);c.fillStyle="#ffc23d";c.fillText(`@tsuginolab ・ ${SITE}`,W/2,1800);
   return cv.toDataURL("image/png");
 }
-$("save").addEventListener("click",async()=>{
+$("save").addEventListener("click",async()=>{sfx.click();
   if(!last)return;$("modal").classList.add("on");$("mk").textContent="画像を作成中…";$("shot").removeAttribute("src");
   try{const u=await makeImage(last);$("shot").src=u;$("dl").href=u;$("mk").textContent="できた！"}catch(e){$("mk").textContent="画像を作れませんでした。スクショで保存してね"}
 });
 $("close").addEventListener("click",()=>$("modal").classList.remove("on"));
 
-$("again").addEventListener("click",()=>{setBg("home");$("res").style.display="none";$("start").style.display="block";$("name").value="";$("name").focus();scrollTo(0,0)});
+$("again").addEventListener("click",()=>{sfx.pop();setBg("home");$("res").style.display="none";$("start").style.display="block";$("name").value="";$("name").focus();scrollTo(0,0)});
 $("copy").addEventListener("click",async()=>{
   if(!last)return;
   const t=`【異世界転生診断】${last.name}さんは「${last.world}」で【${last.rar}】${last.title}${last.job}に転生しました！\nスキル：${last.skills.join("／")}　弱点：${last.weak}`;
