@@ -235,7 +235,7 @@ function show(d){
   <p class="world">転生先：<b>${esc(d.world)}</b></p>
   <div class="stats">${d.stats.map(([n,v])=>`<div class="st"><span>${n}</span><div class="bar"><i data-w="${v}"></i></div><span>${v}</span></div>`).join("")}</div>
   <dl class="rows"><div><dt>スキル</dt><dd>${esc(d.skills[0])}<br>${esc(d.skills[1])}</dd></div><div><dt>弱点</dt><dd>${esc(d.weak)}</dd></div></dl>
-  <p class="quote">${esc(d.quote)}</p><p class="credit">@tsugino ・ 異世界転生診断</p>`;
+  <p class="quote">${esc(d.quote)}</p><p class="credit">@tsuginolab ・ 異世界転生診断</p>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{c.querySelectorAll(".bar i").forEach(b=>{b.style.width=b.dataset.w+"%"})}));
 }
 function setMsg(t){$("msg").innerHTML=`<span>${t}</span>`}
@@ -306,7 +306,7 @@ async function makeImage(d){
   let line="",ly=yy+58;for(const ch of d.quote){if(c.measureText(line+ch).width>CW-150){c.fillText(line,L+14,ly);line="";ly+=48}line+=ch}c.fillText(line,L+14,ly);
   c.textAlign="center";
   title("あなたも名前を入れるだけ",1720,48,"#fff");
-  c.font=`900 40px ${ZM}`;c.lineWidth=8;c.strokeStyle=ink;c.strokeText(`@tsugino ・ ${SITE}`,W/2,1800);c.fillStyle="#ffc23d";c.fillText(`@tsugino ・ ${SITE}`,W/2,1800);
+  c.font=`900 40px ${ZM}`;c.lineWidth=8;c.strokeStyle=ink;c.strokeText(`@tsuginolab ・ ${SITE}`,W/2,1800);c.fillStyle="#ffc23d";c.fillText(`@tsuginolab ・ ${SITE}`,W/2,1800);
   return cv.toDataURL("image/png");
 }
 $("save").addEventListener("click",async()=>{
