@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>恋の死亡診断書</title>
+<meta name="description" content="LINEのトーク履歴を入れるだけで、終わった恋の死因がわかる。分析はスマホの中だけで完結。">
+<meta property="og:title" content="恋の死亡診断書">
+<meta property="og:description" content="元恋人とのLINEを入れたら、この恋の死因が出た。">
+<meta property="og:image" content="https://tsuginolab.github.io/assets/og.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* VOICE: 真顔でふざける。病院の書類そっくりの体裁で、中身はくだらない
+   IDEA: 本物っぽい「死亡診断書」＋心電図モニター
+   PICTURE: 心電図が流れて平らになる→診断書に赤いハンコ
+   COLOUR and TYPE: 書類のクリーム、墨、朱色のハンコ、モニターの緑。Shippori Mincho + Zen Maru Gothic
+   LAYOUT: 1カラム。入口→診察中→診断書 */
+:root{color-scheme:light;--paper:#fbf8f0;--ink:#1d1d1f;--red:#d1342b;--line:#3a3a3a;--mon:#0c1512;--green:#35f28b;--bg:#ece7dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.min{font-family:"Shippori Mincho",serif}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:480px;margin:0 auto;padding:22px 16px 48px}
+.home{display:block}
+.eyebrow{display:table;margin:0 auto 10px;background:var(--ink);color:#fff;font-weight:900;font-size:13px;padding:3px 14px;border-radius:99px}
+.title{font-size:clamp(38px,11vw,50px);line-height:1.15;text-align:center;margin:0;font-weight:800;letter-spacing:.06em}
+.title span{color:var(--red)}
+.sub{text-align:center;font-weight:700;margin:10px 0 18px}
+.monitor{background:var(--mon);border-radius:18px;border:3px solid var(--ink);padding:14px 14px 10px;color:var(--green);box-shadow:0 6px 0 var(--ink)}
+.monitor .row{display:flex;justify-content:space-between;font:700 13px ui-monospace,monospace;opacity:.85}
+.monitor svg{display:block;width:100%;height:90px}
+.ecg{fill:none;stroke:var(--green);stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 0 4px #35f28b)}
+.ecg.anim{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.4s linear forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.bpm{font:800 30px ui-monospace,monospace}
+</style>
+<main class="wrap">
+<section class="home" id="home">
+  <p class="eyebrow">元恋人とのLINEを入れるだけ</p>
+  <h1 class="title min">恋の<span>死亡</span><br>診断書</h1>
+  <p class="sub">この恋は、なぜ死んだのか。<br>トーク履歴から死因を特定します。</p>
+  <div class="monitor" aria-hidden="true">
+    <div class="row"><span>HR</span><span>LOVE MONITOR</span></div>
+    <svg viewBox="0 0 400 90" preserveAspectRatio="none"><polyline class="ecg anim" id="heroEcg" points=""/></svg>
+    <div class="row"><span class="bpm" id="heroBpm">72</span><span>♥ 恋愛ICU</span></div>
+  </div>
+
+<style>
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:16px;margin-top:18px;box-shadow:0 5px 0 var(--ink)}
+.card h2{margin:0 0 8px;font-size:18px}
+.drop{display:grid;place-items:center;text-align:center;border:3px dashed #1d1d1f66;border-radius:14px;padding:18px 10px;font-weight:900;cursor:pointer;background:var(--paper)}
+.drop input{display:none}
+.drop small{display:block;font-weight:700;color:#1d1d1f99;margin-top:4px}
+.btn{display:block;width:100%;border:3px solid var(--ink);border-radius:16px;padding:15px;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 5px 0 var(--ink);background:var(--red);color:#fff}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);font-size:16px;padding:12px}
+.btn:focus-visible,.drop:focus-within{outline:3px solid #2b6fff;outline-offset:3px}
+.gap{height:12px}
+details{margin-top:12px;font-size:14px}
+summary{font-weight:900;cursor:pointer}
+ol{margin:8px 0 0;padding-left:1.3em}
+textarea{width:100%;min-height:90px;font:14px/1.5 ui-monospace,monospace;border:2px solid var(--ink);border-radius:10px;padding:8px;margin-top:8px}
+.safe{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:700;margin-top:14px;background:#eaf7ef;border:2px solid #2b8a4b;border-radius:12px;padding:10px 12px}
+.err{color:var(--red);font-weight:900;font-size:14px;min-height:1.3em;margin:8px 0 0;text-align:center}
+</style>
+  <div class="card">
+    <h2>トーク履歴を入れる</h2>
+    <label class="drop">
+      <input type="file" id="file" accept=".txt,text/plain">
+      📄 トーク履歴のファイルを選ぶ
+      <small>LINEの「トーク履歴を送信」で保存した .txt</small>
+    </label>
+    <details>
+      <summary>トーク履歴の出し方（30秒）</summary>
+      <ol>
+        <li>LINEで元恋人とのトークを開く</li>
+        <li>右上の「≡」→「設定」→「トーク履歴を送信」</li>
+        <li>「ファイルに保存」を選ぶ</li>
+        <li>この画面に戻って、上のボタンからそのファイルを選ぶ</li>
+      </ol>
+    </details>
+    <details>
+      <summary>ファイルが選べないときは、テキストを貼り付け</summary>
+      <textarea id="paste" placeholder="トーク履歴のテキストをここに貼り付け"></textarea>
+      <div class="gap"></div><button class="btn ghost" id="pasteGo" type="button">貼り付けた内容で診断する</button>
+    </details>
+    <p class="err" id="err"></p>
+    <div class="gap"></div>
+    <button class="btn ghost" id="demo" type="button">サンプルの恋で試してみる</button>
+    <p class="safe">🔒 <span>分析はスマホの中だけで行います。トークはどこにも送信・保存されません。機内モードでも使えます。</span></p>
+  </div>
+</section>
+
+<style>
+#who{display:none}
+.who-list{display:grid;gap:10px;margin-top:12px}
+.who-list button{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:14px;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 4px 0 var(--ink);overflow-wrap:anywhere}
+.who-list button small{display:block;font-weight:700;font-size:13px;color:#1d1d1f99}
+</style>
+<section id="who">
+  <div class="card">
+    <h2>あなたはどっち？</h2>
+    <p style="margin:0;font-size:14px;font-weight:700">トークに出てくる2人のうち、自分の名前を選んでね</p>
+    <div class="who-list" id="whoList"></div>
+  </div>
+</section>
+
+<style>
+#exam{display:none;position:fixed;inset:0;z-index:20;background:var(--mon);color:var(--green);place-items:center;text-align:center}
+#exam.on{display:grid}
+#exam .box{width:min(92vw,440px)}
+#exam svg{width:100%;height:140px;display:block}
+#exam p{font:800 22px "Zen Maru Gothic",sans-serif;margin:12px 0 0}
+#exam .small{font:700 14px ui-monospace,monospace;opacity:.8;margin-top:6px}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:25}
+.flash.on{animation:fl .6s ease-out}
+@keyframes fl{20%{opacity:.9}100%{opacity:0}}
+</style>
+</main>
+<section id="exam" aria-live="polite">
+  <div class="box">
+    <div class="row" style="display:flex;justify-content:space-between;font:700 13px ui-monospace,monospace"><span>ANALYZING</span><span id="examN">0 msgs</span></div>
+    <svg viewBox="0 0 400 140" preserveAspectRatio="none"><polyline class="ecg" id="examEcg" points=""/></svg>
+    <p id="examMsg">診察中…</p>
+    <p class="small" id="examSub">トーク履歴を読み込んでいます</p>
+  </div>
+</section>
+<div class="flash" id="flash"></div>
+
+<style>
+#res{display:none;max-width:520px;margin:0 auto;padding:18px 12px 48px}
+.cert{position:relative;background:var(--paper);border:2px solid var(--line);padding:22px 18px 20px;box-shadow:0 10px 30px #0003;font-family:"Shippori Mincho",serif;overflow:hidden}
+.cert::before{content:"";position:absolute;inset:7px;border:1px solid var(--line);pointer-events:none}
+.cert h2{margin:4px 0 2px;text-align:center;font-size:clamp(26px,8vw,34px);letter-spacing:.35em;font-weight:800;padding-left:.35em}
+.cert .no{text-align:center;font-size:12px;margin:0 0 12px;color:#555;font-family:"Zen Maru Gothic",sans-serif}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;position:relative}
+.tbl th,.tbl td{border:1px solid var(--line);padding:7px 8px;vertical-align:top;text-align:left}
+.tbl th{width:6.4em;background:#f1ecdf;font-weight:800;font-size:13px;white-space:nowrap}
+.tbl td{font-weight:600}
+.cause{font-size:clamp(20px,6vw,25px);font-weight:800;color:var(--red);line-height:1.35;display:block}
+.tiny{font-family:"Zen Maru Gothic",sans-serif;font-size:12px;color:#555;font-weight:700}
+.ecgbox{background:var(--mon);border-radius:6px;padding:6px 8px 4px;margin-top:2px}
+.ecgbox svg{width:100%;height:64px;display:block}
+.ecgbox .lbl{display:flex;justify-content:space-between;font:700 10px ui-monospace,monospace;color:var(--green);opacity:.85}
+.find{margin:0;padding-left:1.1em}
+.find li{margin:2px 0}
+.find b{color:var(--red)}
+.sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px;font-size:13px;gap:10px}
+.hanko{position:absolute;right:14px;top:10px;width:96px;height:96px;border:5px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;text-align:center;font-weight:800;font-size:20px;line-height:1.15;transform:rotate(-14deg);opacity:0;mix-blend-mode:multiply}
+.hanko.on{animation:stamp .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes stamp{0%{opacity:0;transform:scale(2.4) rotate(-24deg)}100%{opacity:.88;transform:scale(1) rotate(-14deg)}}
+.cert.alive .hanko{border-color:#2b8a4b;color:#2b8a4b}
+.cert.alive .cause{color:#2b8a4b}
+.res-btns{display:grid;gap:12px;margin-top:20px}
+.toggle{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;font-size:14px;margin-top:12px}
+.toggle input{width:20px;height:20px}
+</style>
+<section id="res" aria-live="polite">
+  <div class="cert" id="cert"></div>
+  <label class="toggle"><input type="checkbox" id="showNames"> 名前を表示する（オフだと「あなた」「相手」）</label>
+  <div class="res-btns">
+    <button class="btn" id="save" type="button">診断書を画像で保存</button>
+    <button class="btn ghost" id="again" type="button">別の恋も診断する</button>
+  </div>
+  <p class="tiny" style="text-align:center;margin-top:14px">※エンタメ用の診断です。医学的な意味はありません。<br>@tsuginolab ・ tsuginolab.github.io/koi</p>
+</section>
+
+<style>
+#modal{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#000d;padding:18px}
+#modal.on{display:grid}
+#modal .box{display:grid;gap:12px;justify-items:center;max-width:420px;width:100%}
+#modal img{max-height:72vh;max-width:100%;border-radius:10px;border:3px solid #fff;-webkit-touch-callout:default}
+#modal p{margin:0;color:#fff;font-weight:900;text-align:center}
+#snd{position:fixed;top:10px;right:10px;z-index:40;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 0 var(--ink)}
+#snd .x{display:none}#snd.off .x{display:block}#snd.off .w{display:none}
+</style>
+<div id="modal" role="dialog" aria-modal="true" aria-label="診断書の画像">
+  <div class="box">
+    <p id="mk">画像を作成中…</p>
+    <img id="shot" alt="恋の死亡診断書の画像">
+    <p>画像を長押しして保存してね</p>
+    <button class="btn ghost" id="close" type="button">閉じる</button>
+  </div>
+</div>
+<button id="snd" type="button" aria-label="音をオフにする"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1d1d1f"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAY=864e5;
+const pad=n=>String(n).padStart(2,"0");
+const fmtD=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const fmtDT=d=>`${fmtD(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtDur=m=>m<60?`${Math.round(m)}分`:m<1440?`${Math.floor(m/60)}時間${Math.round(m%60)}分`:`${(m/1440).toFixed(1)}日`;
+
+/* ---------- 音 ---------- */
+let AC=null,muted=false;try{muted=localStorage.getItem("koi_mute")==="1"}catch(_){}
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==="suspended")AC.resume();return AC}
+function beep(f,d,g=.25,t0=0){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.type="sine";o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.setValueAtTime(g,t+d-.03);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function thud(t0=0){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.35);v.gain.setValueAtTime(.8,t);v.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+.45)}
+try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(_){}
+function setMute(m){muted=m;try{localStorage.setItem("koi_mute",m?"1":"0")}catch(_){}$("snd").classList.toggle("off",m);$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする")}
+$("snd").addEventListener("click",()=>{setMute(!muted);if(!muted)beep(880,.08)});setMute(muted);
+["touchend","click"].forEach(ev=>document.addEventListener(ev,()=>ac(),{once:true,capture:true}));
+
+/* ---------- 心電図 ---------- */
+function ecgPoints(amps,W,H,flatFrom){ // amps: 0..1 per beat
+  const n=amps.length,step=W/Math.max(n,1),mid=H*.62;let p=[];
+  for(let i=0;i<n;i++){const x=i*step,a=amps[i];
+    if(flatFrom!=null&&i>=flatFrom){p.push(`${x.toFixed(1)},${mid}`,`${(x+step).toFixed(1)},${mid}`);continue}
+    const h=H*.55*a;
+    p.push(`${x.toFixed(1)},${mid}`,`${(x+step*.35).toFixed(1)},${mid}`,`${(x+step*.42).toFixed(1)},${(mid+h*.15).toFixed(1)}`,`${(x+step*.5).toFixed(1)},${(mid-h).toFixed(1)}`,`${(x+step*.58).toFixed(1)},${(mid+h*.3).toFixed(1)}`,`${(x+step*.66).toFixed(1)},${mid}`,`${(x+step*.8).toFixed(1)},${(mid-h*.12).toFixed(1)}`,`${(x+step).toFixed(1)},${mid}`)}
+  return p.join(" ")}
+$("heroEcg").setAttribute("points",ecgPoints([.9,.8,1,.7,.85,.5,.35,.2,.08,0,0,0],400,90,9));
+(()=>{let b=72;const el=$("heroBpm");const iv=setInterval(()=>{b=Math.max(0,b-7);el.textContent=b===0?"---":b;if(b===0)clearInterval(iv)},220)})();
+
+/* ---------- LINEトーク履歴の読み込み ---------- */
+function parseLine(text){
+  text=text.replace(/\r\n?/g,"\n").replace(/^﻿/,"");
+  const lines=text.split("\n");let cur=null,msgs=[],saved=null,last=null;
+  const reSaved=/(保存日時|Saved on)[：:]\s*(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/;
+  const reDateJ=/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})/;
+  const reDateE=/^(?:[A-Za-z]{3},?\s*)?(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+  const reMsg=/^(午前|午後)?\s?(\d{1,2}):(\d{2})\s?(AM|PM)?\t([^\t]+)\t?(.*)$/;
+  for(const raw of lines){
+    const ln=raw.trimEnd();
+    let m=ln.match(reSaved);if(m){saved=new Date(+m[2],m[3]-1,+m[4]);continue}
+    if(!ln.includes("\t")){
+      m=ln.match(reDateJ);if(m&&ln.length<24){cur=new Date(+m[1],m[2]-1,+m[3]);continue}
+      m=ln.match(reDateE);if(m&&ln.length<24){cur=new Date(+m[3],m[1]-1,+m[2]);continue}
+    }
+    m=ln.match(reMsg);
+    if(m&&cur){
+      let h=+m[2];if(m[1]==="午後"&&h<12)h+=12;if(m[1]==="午前"&&h===12)h=0;if(m[4]==="PM"&&h<12)h+=12;if(m[4]==="AM"&&h===12)h=0;
+      const name=m[5].trim(),body=(m[6]||"").replace(/^"|"$/g,"");
+      if(!m[6]&&!ln.endsWith("\t")){last=null;continue} // システムメッセージ
+      const t=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate(),h,+m[3]);
+      last={t,name,body};msgs.push(last);continue}
+    if(last&&ln){last.body+="\n"+ln.replace(/"$/,"")}
+  }
+  return{msgs,saved};
+}
+function kind(b){if(/^\[(スタンプ|Sticker)\]/.test(b))return"stamp";if(/^\[(写真|Photo|動画|Video|ファイル|File|アルバム)\]/.test(b))return"media";if(/^☎|通話時間|不在着信|Missed call|キャンセル/.test(b))return"call";if(/送信を取り消しました|unsent a message/.test(b))return"unsent";return"text"}
+
+/* ---------- 分析 ---------- */
+function median(a){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2}
+function analyze(all,me,saved){
+  const names=[...new Set(all.map(m=>m.name))];const them=names.find(n=>n!==me);
+  const msgs=all.filter(m=>m.name===me||m.name===them).sort((a,b)=>a.t-b.t);
+  const birth=msgs[0].t,lastT=msgs[msgs.length-1].t,now=saved||new Date();
+  // 週ごとの量
+  const w0=new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()).getTime();
+  const nW=Math.max(1,Math.floor((lastT-w0)/(7*DAY))+1),weeks=Array(nW).fill(0);
+  msgs.forEach(m=>weeks[Math.floor((m.t-w0)/(7*DAY))]++);
+  const peak=Math.max(...weeks),peakI=weeks.indexOf(peak);
+  let lastAlive=peakI;for(let i=nW-1;i>peakI;i--){if(weeks[i]>=peak*.15){lastAlive=i;break}}
+  const deathMsgs=msgs.filter(m=>Math.floor((m.t-w0)/(7*DAY))<=lastAlive);
+  let death=deathMsgs[deathMsgs.length-1].t;
+  const recent=weeks.slice(-4),recentAvg=recent.reduce((a,b)=>a+b,0)/recent.length;
+  const alive=(now-lastT)<14*DAY&&recentAvg>=peak*.35&&msgs.length>=30;
+  if(alive)death=null;
+  const end=death||lastT,mid=new Date(birth.getTime()+(end-birth)/2);
+  const P={};[me,them].forEach(n=>P[n]={n:0,chars:0,text:0,stamp:0,rep:[],repE:[],repL:[],init:0,ignored:0,suki:0,lastSuki:null,gomen:0,short:0,shortL:0,late:0,lateN:0,night:0});
+  let prev=null;
+  msgs.forEach((m,i)=>{const p=P[m.name],k=kind(m.body);p.n++;
+    if(k==="stamp")p.stamp++;if(k==="text"){p.text++;p.chars+=m.body.length;
+      if(/好き|すき|大好き|だいすき/.test(m.body)){p.suki++;p.lastSuki=m.t}
+      if(/ごめん|すまん|申し訳/.test(m.body))p.gomen++;
+      if(/^(りょ|了解|りょうかい|うん|おけ|おk|ok|OK|はい|そう|へー|なるほど|笑|w+)[。！!ー〜w]*$/.test(m.body.trim())){p.short++;if(m.t>mid)p.shortL++}}
+    if(m.t>mid)p.lateN++;
+    const h=m.t.getHours();if(h<4)p.night++;
+    if(prev){const gap=(m.t-prev.t)/6e4;
+      if(prev.name!==m.name&&gap<=48*60){p.rep.push(gap);(m.t<mid?p.repE:p.repL).push(gap)}
+      if(gap>=6*60)p.init++;}else p.init++;
+    const nx=msgs[i+1];if((!nx||(nx.t-m.t)>24*36e5)&&(!nx||nx.name===m.name))p.ignored++;
+    prev=m});
+  const A=P[me],B=P[them];
+  const avgLen=p=>p.text?p.chars/p.text:0;
+  const st={me,them,birth,death,lastT,alive,weeks,peak,peakI,lastAlive,total:msgs.length,A,B,
+    medA:median(A.rep),medB:median(B.rep),medBE:median(B.repE),medBL:median(B.repL),medAE:median(A.repE),medAL:median(A.repL),
+    lenA:avgLen(A),lenB:avgLen(B),days:Math.max(1,Math.round((end-birth)/DAY))};
+  // 終盤4週の勢い（突然死の判定）
+  const before=weeks.slice(Math.max(0,lastAlive-3),lastAlive+1),bAvg=before.reduce((a,b)=>a+b,0)/Math.max(1,before.length);
+  st.sudden=!alive&&bAvg>=peak*.45;
+  st.gradual=!alive&&(lastAlive-peakI)>=8;
+  st.lastMsg=msgs[msgs.length-1];
+  st.causes=pickCauses(st);
+  st.revive=revive(st);
+  return st;
+}
+function pickCauses(s){
+  const A=s.A,B=s.B,c=[];
+  const ratio=A.n/Math.max(1,B.n);
+  if(ratio>1.5)c.push({k:"一方通行症候群",s:ratio,d:`あなたのメッセージは相手の${ratio.toFixed(1)}倍。最後のほうは、ほぼ独り言だった。`});
+  if(ratio<.67)c.push({k:"愛され過多による慢心",s:1/ratio,d:`相手のメッセージはあなたの${(1/ratio).toFixed(1)}倍。気づいたときには、もう遅かった。`});
+  if(s.medBE!=null&&s.medBL!=null&&s.medBL>s.medBE*2.5&&s.medBL>30)c.push({k:"返信遅延による衰弱",s:s.medBL/s.medBE,d:`相手の返信は、序盤の${fmtDur(s.medBE)}から終盤は${fmtDur(s.medBL)}に。少しずつ弱っていった。`});
+  if(s.medAE!=null&&s.medAL!=null&&s.medAL>s.medAE*2.5&&s.medAL>30)c.push({k:"あなたの返信遅延",s:s.medAL/s.medAE*.9,d:`あなたの返信が序盤の${fmtDur(s.medAE)}から${fmtDur(s.medAL)}に。手を離したのは、あなたかもしれない。`});
+  const lr=s.lenA/Math.max(1,s.lenB);
+  if(lr>2)c.push({k:"温度差による凍死",s:lr,d:`あなたの1通は平均${Math.round(s.lenA)}文字、相手は${Math.round(s.lenB)}文字。温度差が${lr.toFixed(1)}倍あった。`});
+  const sr=B.stamp/Math.max(1,B.n);
+  if(sr>.3)c.push({k:"スタンプ依存症",s:sr*4,d:`相手のメッセージの${Math.round(sr*100)}%がスタンプ。言葉は、だんだん消えていった。`});
+  const shr=B.shortL/Math.max(1,B.lateN);
+  if(shr>.25)c.push({k:"「りょ」の連打による窒息",s:shr*5,d:`終盤、相手の返信の${Math.round(shr*100)}%が「りょ」「うん」などの一言だった。`});
+  if(A.ignored>=3&&A.ignored>B.ignored*1.5)c.push({k:"既読スルーの蓄積",s:A.ignored/3,d:`あなたのメッセージが返されないまま会話が終わったのは${A.ignored}回。`});
+  if(s.sudden)c.push({k:"突然死",s:2.6,d:`直前まで普通に話していたのに、ある日を境に途絶えた。前兆はほとんどなかった。`});
+  if(s.gradual)c.push({k:"自然消滅（老衰）",s:1.8,d:`ピークから${s.lastAlive-s.peakI}週間かけて、ゆっくりと静かになっていった。`});
+  if(A.night+B.night>s.total*.2)c.push({k:"深夜テンションの燃え尽き",s:1.5,d:`メッセージの${Math.round((A.night+B.night)/s.total*100)}%が深夜0〜4時。夜にしか生きられない恋だった。`});
+  if(!c.length)c.push({k:"原因不明の心停止",s:1,d:`データ上は大きな異常なし。恋は、理由なく終わることもある。`});
+  c.sort((a,b)=>b.s-a.s);return c;
+}
+function revive(s){let r=50;const ratio=s.A.n/Math.max(1,s.B.n);if(ratio>1.5)r-=15;if(s.gradual)r-=15;if(s.sudden)r+=10;if(s.medBL&&s.medBL>180)r-=10;const since=(Date.now()-s.lastT)/DAY;r-=Math.min(25,since/10);return Math.max(1,Math.min(95,Math.round(r)))}
+
+/* ---------- 表示 ---------- */
+let S=null,ALL=null,SAVED=null;
+function nm(who){const show=$("showNames").checked;return who==="me"?(show?S.me:"あなた"):(show?S.them:"相手")}
+function render(){
+  const s=S,c=$("cert"),alive=s.alive,top=s.causes[0],sec=s.causes[1];
+  c.className="cert"+(alive?" alive":"");
+  const maxW=Math.max(...s.weeks),amps=s.weeks.map(w=>w/maxW);
+  const flat=alive?null:s.lastAlive+1;const ampsX=alive?amps:amps.concat([0,0,0]);
+  const findings=[];
+  if(s.medA!=null&&s.medB!=null)findings.push(`平均返信時間　${nm("me")} <b>${fmtDur(s.medA)}</b>／${nm("them")} <b>${fmtDur(s.medB)}</b>`);
+  findings.push(`会話を始めた回数　${nm("me")} <b>${s.A.init}回</b>／${nm("them")} <b>${s.B.init}回</b>`);
+  const ls=s.B.lastSuki;findings.push(ls?`${nm("them")}の最後の「好き」　<b>${fmtD(ls)}</b>`:`${nm("them")}の「好き」　<b>記録なし</b>`);
+  findings.push(`「ごめん」の回数　${nm("me")} <b>${s.A.gomen}回</b>／${nm("them")} <b>${s.B.gomen}回</b>`);
+  const sec2=sec?`<tr><th>その他の原因</th><td>${esc(sec.k)}<br><span class="tiny">${esc(sec.d)}</span></td></tr>`:"";
+  c.innerHTML=`
+  <h2 class="min">${alive?"生存証明書":"死亡診断書"}</h2>
+  <p class="no">恋愛病院 第${(s.total*7919%99991).toString().padStart(5,"0")}号</p>
+  <div class="hanko" id="hanko">${alive?"生存<br>確認":"死亡<br>確認"}</div>
+  <table class="tbl">
+    <tr><th>氏名</th><td>${esc(nm("me"))}と${esc(nm("them"))}の恋</td></tr>
+    <tr><th>発生日時</th><td>${fmtDT(s.birth)}<br><span class="tiny">最初のメッセージ</span></td></tr>
+    <tr><th>${alive?"現在":"死亡日時"}</th><td>${alive?"<b>生存中</b>（最終やりとり "+fmtD(s.lastT)+"）":fmtDT(s.death)+"<br><span class='tiny'>会話が実質的に止まった時点（推定）</span>"}</td></tr>
+    <tr><th>${alive?"交際日数":"享年"}</th><td>${s.days}日（メッセージ ${s.total.toLocaleString()}通）</td></tr>
+    <tr><th>${alive?"要注意":"直接死因"}</th><td><span class="cause">${esc(alive?top.k+"の兆候":top.k)}</span><span class="tiny">${esc(top.d)}</span></td></tr>
+    ${sec2}
+    <tr><th>心電図</th><td><div class="ecgbox"><div class="lbl"><span>${fmtD(s.birth)}</span><span>${alive?"NOW":"FLATLINE"}</span></div><svg viewBox="0 0 300 64" preserveAspectRatio="none"><polyline class="ecg" points="${ecgPoints(ampsX.slice(-40),300,64,flat==null?null:Math.max(0,flat-(ampsX.length-Math.min(40,ampsX.length))))}"/></svg></div></td></tr>
+    <tr><th>所見</th><td><ul class="find">${findings.map(f=>`<li>${f}</li>`).join("")}</ul></td></tr>
+    <tr><th>${alive?"長生き度":"蘇生の可能性"}</th><td><b style="font-size:20px">${alive?100-s.revive+"%":s.revive+"%"}</b> <span class="tiny">${alive?"このまま大事にしてね":s.revive>=50?"まだ間に合うかもしれない":"静かに眠らせてあげましょう"}</span></td></tr>
+  </table>
+  <div class="sign"><span>上記のとおり診断します。<br>${fmtD(new Date())}</span><span style="text-align:right">恋愛病院 AI医師<br><b style="font-size:16px">つぎのラボ</b></span></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$("hanko").classList.add("on")));
+}
+function showRes(){
+  $("home").style.display="none";$("who").style.display="none";$("res").style.display="block";scrollTo(0,0);render();
+  const f=$("flash");f.classList.remove("on");void f.offsetWidth;f.classList.add("on");thud(.05);
+}
+function examThen(n,cb){
+  const e=$("exam");e.classList.add("on");$("examN").textContent=`${n.toLocaleString()} msgs`;
+  const pl=$("examEcg");pl.classList.remove("anim");pl.setAttribute("points",ecgPoints([.9,.85,1,.8,.7,.6,.45,.3,.15,0,0,0],400,140,9));void pl.offsetWidth;pl.classList.add("anim");
+  const steps=[["診察中…","トーク履歴を読み込んでいます"],["脈を確認中…","返信の速さを測っています"],["死因を特定中…","温度差を計算しています"]];
+  steps.forEach((st,i)=>setTimeout(()=>{$("examMsg").textContent=st[0];$("examSub").textContent=st[1]},i*800));
+  [0,.55,1.1,1.55,1.95].forEach(t=>beep(1000,.09,.22,t));beep(1000,.9,.22,2.35);
+  setTimeout(()=>{e.classList.remove("on");cb()},3300);
+}
+function start(text){
+  $("err").textContent="";
+  let r;try{r=parseLine(text)}catch(_){r={msgs:[]}}
+  if(r.msgs.length<10){$("err").textContent="トーク履歴を読み込めませんでした。LINEの「トーク履歴を送信」で保存したファイルを選んでね";return}
+  const cnt={};r.msgs.forEach(m=>cnt[m.name]=(cnt[m.name]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  if(top.length<2){$("err").textContent="2人分のメッセージが見つかりませんでした";return}
+  ALL=r.msgs;SAVED=r.saved;
+  if(top.length>2)$("err").textContent="グループトークのようです。メッセージが多い2人で診断します";
+  const two=top.slice(0,2);
+  $("whoList").innerHTML=two.map(([n,k],i)=>`<button type="button" data-i="${i}">${esc(n)}<small>${k.toLocaleString()}通</small></button>`).join("");
+  $("whoList").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    const me=two[+b.dataset.i][0];
+    const keep=ALL.filter(m=>m.name===two[0][0]||m.name===two[1][0]);
+    S=analyze(keep,me,SAVED);examThen(keep.length,showRes)}));
+  $("home").style.display="none";$("who").style.display="block";scrollTo(0,0);
+}
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>start(String(rd.result));rd.readAsText(f,"utf-8");e.target.value=""});
+$("pasteGo").addEventListener("click",()=>start($("paste").value));
+$("showNames").addEventListener("change",()=>{render();$("hanko").classList.add("on")});
+$("again").addEventListener("click",()=>{$("res").style.display="none";$("home").style.display="block";$("showNames").checked=false;scrollTo(0,0)});
+
+/* ---------- サンプルの恋（架空） ---------- */
+function sampleText(){
+  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(r()*a.length)];
+  const ME="ゆうと",TH="みさき";
+  const early=["今日ほんとに楽しかった！","また行こうね","今なにしてる？","えー笑","それめっちゃ分かる","おやすみ〜","好き","明日も話そ","電話する？","かわいすぎ","駅着いたよ！","今度あそこのカフェ行きたい"];
+  const mid=["ごめん寝てた","うん","今日はバイト","そうなんだ","[スタンプ]","明日早いから寝るね","へー","了解"];
+  const late=["りょ","うん","[スタンプ]","ごめん忙しくて","そうだね","おけ"];
+  const meLate=["最近どう？","今度ご飯行かない？","元気？","この前の話覚えてる？笑","忙しいよね、無理しないで！","おーい"];
+  let out=`[LINE] ${TH}とのトーク履歴\n保存日時：2026/12/05 22:00\n\n`;
+  const start=new Date(2026,2,1);
+  for(let d=0;d<200;d++){
+    const day=new Date(start.getTime()+d*DAY);
+    let n=d<70?14+Math.floor(r()*10):d<110?6+Math.floor(r()*5):d<160?(r()<.6?2+Math.floor(r()*3):0):(d===166?1:0);
+    if(!n)continue;
+    out+=`${day.getFullYear()}/${pad(day.getMonth()+1)}/${pad(day.getDate())}(${"日月火水木金土"[day.getDay()]})\n`;
+    let t=(9+Math.floor(r()*12))*60;let who=r()<.5?ME:TH;if(d>=110)who=ME;
+    for(let i=0;i<n;i++){
+      const body=who===ME?(d<70?pick(early):d<110?pick(early.concat(mid)):pick(meLate)):(d<70?pick(early):d<110?pick(mid):pick(late));
+      if(t>=24*60)break;out+=`${pad(Math.floor(t/60))}:${pad(t%60)}\t${who}\t${body}\n`;
+      const nextWho=who===ME?TH:ME;
+      const delay=nextWho===TH?(d<70?1+r()*8:d<110?20+r()*120:120+r()*400):(1+r()*15);
+      t+=Math.round(delay);who=(d>=160)?ME:nextWho;
+    }}
+  return out;
+}
+$("demo").addEventListener("click",()=>{ac();const txt=sampleText();const r=parseLine(txt);ALL=r.msgs;SAVED=r.saved;S=analyze(ALL,"ゆうと",SAVED);examThen(ALL.length,showRes)});
+
+/* ---------- 画像で保存 ---------- */
+$("save").addEventListener("click",async()=>{
+  $("modal").classList.add("on");$("mk").textContent="画像を作成中…";$("shot").removeAttribute("src");
+  try{await document.fonts.ready;
+    const src=$("cert"),W=1080,H=1920,sc=W/(src.offsetWidth+40);
+    const canvas=await html2canvas(src,{scale:Math.min(3,Math.max(2,sc)),backgroundColor:null});
+    const out=document.createElement("canvas");out.width=W;out.height=H;const g=out.getContext("2d");
+    g.fillStyle="#ece7dc";g.fillRect(0,0,W,H);
+    const maxW=W-80,maxH=H-260,k=Math.min(maxW/canvas.width,maxH/canvas.height);const cw=canvas.width*k,ch=canvas.height*k;
+    g.drawImage(canvas,(W-cw)/2,110,cw,ch);
+    g.fillStyle="#1d1d1f";g.textAlign="center";g.font='800 52px "Shippori Mincho",serif';g.fillText("恋の死亡診断書",W/2,80);
+    g.font='900 34px "Zen Maru Gothic",sans-serif';g.fillText("あなたの恋の死因は？",W/2,H-110);
+    g.fillStyle="#d1342b";g.fillText("@tsuginolab ・ tsuginolab.github.io/koi",W/2,H-55);
+    const u=out.toDataURL("image/png");$("shot").src=u;$("mk").textContent="できた！"}
+  catch(e){$("mk").textContent="画像を作れませんでした。スクショで保存してね"}
+});
+$("close").addEventListener("click",()=>$("modal").classList.remove("on"));
+}
+</script>
+</body>
+</html>
