@@ -189,6 +189,7 @@ textarea{width:100%;min-height:90px;font:14px/1.5 ui-monospace,monospace;border:
     <button class="btn ghost" id="close" type="button">閉じる</button>
   </div>
 </div>
+<audio id="bgm" src="bgm.mp3" loop preload="auto" playsinline></audio>
 <button id="snd" type="button" aria-label="音をオフにする"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1d1d1f"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -208,9 +209,13 @@ function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(
 function beep(f,d,g=.25,t0=0){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.type="sine";o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.setValueAtTime(g,t+d-.03);v.gain.linearRampToValueAtTime(0,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.05)}
 function thud(t0=0){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.35);v.gain.setValueAtTime(.8,t);v.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+.45)}
 try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(_){}
-function setMute(m){muted=m;try{localStorage.setItem("koi_mute",m?"1":"0")}catch(_){}$("snd").classList.toggle("off",m);$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする")}
-$("snd").addEventListener("click",()=>{setMute(!muted);if(!muted)beep(880,.08)});setMute(muted);
-["touchend","click"].forEach(ev=>document.addEventListener(ev,()=>ac(),{once:true,capture:true}));
+const BGM=$("bgm");let bgmHold=false;
+function bgmPlay(){if(muted||bgmHold)return;const p=BGM.play();if(p&&p.catch)p.catch(()=>{})}
+function setMute(m){muted=m;try{localStorage.setItem("koi_mute",m?"1":"0")}catch(_){}$("snd").classList.toggle("off",m);$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする");BGM.muted=m;if(m)BGM.pause();else bgmPlay()}
+$("snd").addEventListener("click",e=>{e.stopPropagation();setMute(!muted);if(!muted)beep(880,.08)});setMute(muted);
+const UNL=["touchend","click","keydown"];
+function unlock(){ac();bgmPlay();if(!BGM.paused||muted||bgmHold)UNL.forEach(ev=>document.removeEventListener(ev,unlock,true))}
+UNL.forEach(ev=>document.addEventListener(ev,unlock,true));
 
 /* ---------- 心電図 ---------- */
 function ecgPoints(amps,W,H,flatFrom){ // amps: 0..1 per beat
@@ -356,12 +361,13 @@ function showRes(){
   const f=$("flash");f.classList.remove("on");void f.offsetWidth;f.classList.add("on");thud(.05);
 }
 function examThen(n,cb){
+  bgmHold=true;BGM.pause();
   const e=$("exam");e.classList.add("on");$("examN").textContent=`${n.toLocaleString()} msgs`;
   const pl=$("examEcg");pl.classList.remove("anim");pl.setAttribute("points",ecgPoints([.9,.85,1,.8,.7,.6,.45,.3,.15,0,0,0],400,140,9));void pl.offsetWidth;pl.classList.add("anim");
   const steps=[["診察中…","トーク履歴を読み込んでいます"],["脈を確認中…","返信の速さを測っています"],["死因を特定中…","温度差を計算しています"]];
   steps.forEach((st,i)=>setTimeout(()=>{$("examMsg").textContent=st[0];$("examSub").textContent=st[1]},i*800));
   [0,.55,1.1,1.55,1.95].forEach(t=>beep(1000,.09,.22,t));beep(1000,.9,.22,2.35);
-  setTimeout(()=>{e.classList.remove("on");cb()},3300);
+  setTimeout(()=>{e.classList.remove("on");cb();setTimeout(()=>{bgmHold=false;try{BGM.currentTime=0}catch(_){}bgmPlay()},900)},3300);
 }
 function start(text){
   $("err").textContent="";
