@@ -48,6 +48,7 @@ input:focus{border-color:var(--coral)}
 #snd .x{display:none}#snd.off .x{display:block}#snd.off .w{display:none}
 </style>
 <button id="snd" type="button" aria-pressed="true" aria-label="音をオフにする"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22304d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#22304d"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<audio id="bgmEl" src="snd/bgm.mp3" loop preload="auto" playsinline></audio>
 <main class="wrap">
   <section id="start">
     <div class="head">
@@ -322,20 +323,22 @@ function bgmTick(){
     if(e%2===0){const m=MEL[bar*4+e/2];if(m)osc("triangle",mtof(m),t,BEAT*.95,.22,SND.bgm)}
     SND.step++;SND.next+=BEAT/2}
 }
-function bgmStart(){if(SND.bgmOn||SND.muted||!SND.ac)return;SND.bgmOn=true;SND.next=SND.ac.currentTime+.1;SND.timer=setInterval(bgmTick,80);bgmTick()}
-function bgmDuck(on){if(!SND.ac)return;const t=SND.ac.currentTime;SND.bgm.gain.cancelScheduledValues(t);SND.bgm.gain.setTargetAtTime(on?.03:.16,t,.25)}
+const BGM_EL=$("bgmEl");BGM_EL.volume=.55;
+function bgmStart(){if(SND.muted)return;const p=BGM_EL.play();if(p&&p.then)p.then(()=>{SND.bgmOn=true;$("snd").classList.remove("hint")}).catch(()=>{})}
+function bgmDuck(on){try{BGM_EL.volume=on?.15:.55}catch(_){}}
 function setMute(m){SND.muted=m;try{localStorage.setItem("isekai_mute",m?"1":"0")}catch(_){}
   $("snd").setAttribute("aria-pressed",String(!m));$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする");$("snd").classList.toggle("off",m);if(m)$("snd").classList.remove("hint");
-  if(SND.ac)SND.master.gain.setTargetAtTime(m?0:.9,SND.ac.currentTime,.05);
+  BGM_EL.muted=m;if(m)BGM_EL.pause();if(SND.ac)SND.master.gain.setTargetAtTime(m?0:.9,SND.ac.currentTime,.05);
   if(!m){ensureAudio();bgmStart()}}
 $("snd").addEventListener("click",e=>{e.stopPropagation();setMute(!SND.muted)});
 /* iPhoneはtouchend/click/keydownでしか音を解禁しないので、音が鳴るまで毎回試す */
 try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(_){}
 const UNLOCK=["touchend","click","keydown"];
-function unlock(){if(SND.muted)return;if(!ensureAudio())return;
-  const ac=SND.ac;const go=()=>{bgmStart();if(ac.state==="running"){UNLOCK.forEach(ev=>document.removeEventListener(ev,unlock,true));$("snd").classList.remove("hint")}};
-  if(ac.state==="suspended")ac.resume().then(go).catch(()=>{});else go();
-  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(_){}}
+function unlock(){if(SND.muted)return;
+  bgmStart();
+  if(ensureAudio()&&SND.ac.state==="suspended")SND.ac.resume().catch(()=>{});
+  try{const ac=SND.ac,b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(_){}
+  if(SND.bgmOn&&SND.ac&&SND.ac.state==="running")UNLOCK.forEach(ev=>document.removeEventListener(ev,unlock,true));}
 UNLOCK.forEach(ev=>document.addEventListener(ev,unlock,true));
 if(!SND.muted)$("snd").classList.add("hint");
 setMute(SND.muted);
