@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>おにぎり大脱走</title>
-<meta name="description" content="深夜3時、コンビニのおにぎりが脱走した。見つからないように海を目指せ。">
+<meta name="description" content="深夜3時、コンビニのおにぎりが脱走した。見つからないように海を目指して、自由になれ。">
 <meta property="og:title" content="おにぎり大脱走">
 <meta property="og:description" content="深夜3時、コンビニのおにぎりが脱走した。見つからないように海を目指せ。">
 <meta property="og:image" content="https://tsuginolab.github.io/assets/og.jpg">
@@ -106,15 +106,15 @@ function score(){const time=Math.round(elapsed*10)/10;let rank="C";if(time<26&&c
 /* ---------- 描画パーツ ---------- */
 function rr(x0,y0,w,h,r){g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x0+w,y0,x0+w,y0+h,r);g.arcTo(x0+w,y0+h,x0,y0+h,r);g.arcTo(x0,y0+h,x0,y0,r);g.arcTo(x0,y0,x0+w,y0,r);g.closePath()}
 function text(t,x0,y0,size,col,font=FONT_D,stroke=8,align="center"){g.font=`${size}px ${font}`;g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";if(stroke){g.lineWidth=stroke;g.strokeStyle="#0d1326";g.strokeText(t,x0,y0)}g.fillStyle=col;g.fillText(t,x0,y0)}
-function onigiri(cx,cy,s,{moving=false,nori=false,scared=false}={}){
-  g.save();g.translate(cx,cy);g.scale(s,s);
+function onigiri(cx,cy,s,{moving=false,surf=false,scared=false}={}){
+  g.save();g.translate(cx,cy);g.scale(s,s);if(surf){g.rotate(Math.sin(walk*.5)*.12);g.fillStyle="#1f3a2b";g.strokeStyle="#0d1326";g.lineWidth=4;g.beginPath();g.ellipse(0,54,64,10,0,0,7);g.fill();g.stroke();g.fillStyle="#bfefff";for(let i=0;i<3;i++){g.globalAlpha=.7;g.beginPath();g.ellipse(-70-i*22,62,14-i*3,5,0,0,7);g.fill()}g.globalAlpha=1}
   const leg=moving?Math.sin(walk)*10:0;
   g.strokeStyle="#0d1326";g.lineWidth=5;g.lineCap="round";
   g.beginPath();g.moveTo(-14,26);g.lineTo(-14-leg*.6,48);g.moveTo(14,26);g.lineTo(14+leg*.6,48);g.stroke();
   g.beginPath();g.moveTo(-34,0);g.lineTo(-48-(moving?leg*.4:0),-6);g.moveTo(34,0);g.lineTo(48+(moving?leg*.4:0),-6);g.stroke();
   g.beginPath();g.moveTo(0,-48);g.quadraticCurveTo(10,-48,44,16);g.quadraticCurveTo(50,30,36,30);g.lineTo(-36,30);g.quadraticCurveTo(-50,30,-44,16);g.quadraticCurveTo(-10,-48,0,-48);g.closePath();
   g.fillStyle="#fffdf6";g.fill();g.lineWidth=4;g.stroke();
-  if(nori){g.save();g.clip();g.fillStyle="#1f3a2b";g.fillRect(-22,-2,44,40);g.restore()}
+  if(!surf){g.save();g.clip();g.fillStyle="#1f3a2b";g.fillRect(-20,-4,40,40);g.restore()}
   g.fillStyle="#0d1326";const ey=scared?-14:-10;g.beginPath();g.ellipse(-12,ey,4.5,scared?7:6,0,0,7);g.ellipse(12,ey,4.5,scared?7:6,0,0,7);g.fill();
   if(scared){g.fillStyle="#7fd4ff";g.beginPath();g.ellipse(26,-24,4,7,0,0,7);g.fill()}
   g.fillStyle="#ffb3c0";g.globalAlpha=.6;g.beginPath();g.ellipse(-22,2,6,3.5,0,0,7);g.ellipse(22,2,6,3.5,0,0,7);g.fill();g.globalAlpha=1;
@@ -183,11 +183,11 @@ function draw(t){
   if(mode==="title"){scene(ST[0],t);g.fillStyle="#0d1326aa";g.fillRect(0,0,W,H);
     text("深夜3時——",W/2,170,30,"#ffd166",FONT_M,6);text("おにぎり",W/2,270,96,"#fff",FONT_D,12);text("大脱走",W/2,380,110,"#ff6a4d",FONT_D,12);
     onigiri(W/2,560+Math.sin(t*3)*8,1.6,{moving:true});walk=t*8;
-    text("見張りが振り向いたら止まれ。",W/2,680,24,"#fff",FONT_M,6);text("海を目指して、完全体になれ。",W/2,716,24,"#fff",FONT_M,6);
+    text("見張りが振り向いたら止まれ。",W/2,680,24,"#fff",FONT_M,6);text("海を目指して、自由になれ。",W/2,716,24,"#fff",FONT_M,6);
     g.globalAlpha=.6+.4*Math.sin(t*4);text("タップでスタート",W/2,830,38,"#fff",FONT_D,8);g.globalAlpha=1;
     if(best)text(`ベスト ${best.time}秒（${best.rank}ランク）`,W/2,900,20,"#ffd166",FONT_M,5);return}
   if(mode==="result"){const r=score();scene(ST[3],t);g.fillStyle="#0d1326cc";g.fillRect(0,0,W,H);
-    text("完全体になった！",W/2,150,46,"#7ee08a",FONT_D,9);onigiri(W/2,330,2.2,{nori:true});
+    text("自由になった！",W/2,150,50,"#7ee08a",FONT_D,9);onigiri(W/2,280,2.0,{surf:true,moving:true});
     text(r.rank,W/2,500,120,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text("ランク",W/2,575,26,"#fff",FONT_M,6);
     text(`タイム ${r.time}秒`,W/2,630,32,"#fff",FONT_M,6);text(`見つかった回数 ${r.caught}回`,W/2,676,26,"#ffb3b3",FONT_M,6);
     g.fillStyle="#ff6a4d";rr(60,770,200,66,20);g.fill();text("もう一回",160,803,26,"#fff",FONT_D,0);
@@ -195,11 +195,11 @@ function draw(t){
     text("@tsuginolab ・ tsuginolab.github.io/onigiri",W/2,900,18,"#ffffffaa",FONT_M,0);return}
   const s=ST[si];scene(s,t);watcher(s.watcher,mode==="play"?wst:"sleep",t);
   const done=mode==="clear"&&si===ST.length-1;
-  onigiri(x,GY-50,1,{moving:holding&&mode==="play",nori:done&&modeT>.8,scared:mode==="caught"||(wst==="warn"&&mode==="play")});
+  onigiri(x,GY-50-(done&&modeT>.8?30:0),1,{moving:(holding&&mode==="play")||(done&&modeT>.8),surf:done&&modeT>.8,scared:mode==="caught"||(wst==="warn"&&mode==="play")});
   hud();if(mode==="play")holdArea();
   if(mode==="intro"){g.fillStyle="#0d1326aa";g.fillRect(0,0,W,H);const k=Math.min(1,modeT/.3);text(`STAGE ${si+1}`,W/2,380,40*k+20,"#ffd166",FONT_D,8);text(s.name,W/2,450,62,"#fff",FONT_D,10);text(s.sub,W/2,520,24,"#fff",FONT_M,6)}
   if(mode==="caught"){text("見つかった！",W/2,430,72,"#ff3b4f",FONT_D,12);text("+3秒 ／ 少し戻される",W/2,500,24,"#fff",FONT_M,6)}
-  if(mode==="clear"){text(done?"海に着いた…！":"CLEAR!",W/2,430,done?62:84,"#7ee08a",FONT_D,12);if(done&&modeT>.8)text("海苔が…巻きついた！",W/2,500,30,"#fff",FONT_M,6)}
+  if(mode==="clear"){text(done?"海に着いた…！":"CLEAR!",W/2,430,done?62:84,"#7ee08a",FONT_D,12);if(done&&modeT>.8)text("海苔で、波に乗った！",W/2,500,30,"#fff",FONT_M,6)}
   if(flash){g.fillStyle=`rgba(255,40,60,${flash*.35})`;g.fillRect(0,0,W,H)}
 }
 function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;update(dt);draw(now/1000);requestAnimationFrame(loop)}
@@ -220,7 +220,7 @@ async function saveImg(){
     // 結果画面の再描画
     const oldCtx=g;g=gg;const os=sc,oox=ox,ooy=oy;sc=1;ox=0;oy=0;g.setTransform(1,0,0,1,0,0);
     scene(ST[3],0);g.fillStyle="#0d1326cc";g.fillRect(0,0,W,H);
-    text("おにぎり大脱走",W/2,110,48,"#fff",FONT_D,9);text("完全体になった！",W/2,180,36,"#7ee08a",FONT_D,8);onigiri(W/2,350,2.2,{nori:true});
+    text("おにぎり大脱走",W/2,110,48,"#fff",FONT_D,9);text("自由になった！",W/2,180,40,"#7ee08a",FONT_D,8);onigiri(W/2,310,2.0,{surf:true});
     text(r.rank,W/2,520,120,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text("ランク",W/2,595,26,"#fff",FONT_M,6);
     text(`タイム ${r.time}秒`,W/2,660,36,"#fff",FONT_M,6);text(`見つかった回数 ${r.caught}回`,W/2,712,28,"#ffb3b3",FONT_M,6);
     text("きみは何秒で海に行ける？",W/2,800,30,"#ffd166",FONT_M,6);text("tsuginolab.github.io/onigiri",W/2,860,24,"#fff",FONT_M,5);text("@tsuginolab",W/2,900,22,"#ffffffbb",FONT_M,0);
