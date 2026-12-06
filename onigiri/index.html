@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>おにぎり大脱走</title>
-<meta name="description" content="深夜3時、コンビニのおにぎりが脱走した。見つからないように海を目指して、自由になれ。">
+<meta name="description" content="深夜3時、コンビニのおにぎりが脱走した。見張り・カメラ・車・波をかわして海を目指せ。">
 <meta property="og:title" content="おにぎり大脱走">
 <meta property="og:description" content="深夜3時、コンビニのおにぎりが脱走した。見つからないように海を目指せ。">
 <meta property="og:image" content="https://tsuginolab.github.io/assets/og.jpg">
@@ -46,11 +46,14 @@ const FONT_D='"Dela Gothic One",sans-serif',FONT_M='"Zen Maru Gothic",sans-serif
 
 /* ---------- ステージ ---------- */
 const ST=[
- {name:"コンビニの棚",sub:"店員が居眠りしている…",watcher:"clerk",sky:["#2a3352","#3d4a6e"],ground:"#c9ced8",warn:[.75,.95],sleep:[1.3,3.0],look:[1.3,2.2],fake:.2,speed:95},
- {name:"自動ドア",sub:"店員が目を覚ましかけている",watcher:"clerk",sky:["#26304e","#34405f"],ground:"#b9bfca",warn:[.55,.75],sleep:[.9,2.4],look:[1.4,2.4],fake:.3,speed:100},
- {name:"深夜の路地",sub:"野良猫が見張っている",watcher:"cat",sky:["#0b1024","#1b2547"],ground:"#3a3f52",warn:[.42,.6],sleep:[.8,2.2],look:[1.0,2.0],fake:.35,speed:110},
- {name:"夜明けの海",sub:"カモメに見つかるな",watcher:"gull",sky:["#ff9e6b","#ffd6a0"],ground:"#f1d7a3",warn:[.32,.48],sleep:[.7,1.9],look:[.9,1.7],fake:.4,speed:115}];
-const X0=70,X1=430,GY=700;
+ {name:"コンビニの棚",sub:"店員が居眠りしている。まずは操作に慣れよう",watcher:"clerk",sky:["#2a3352","#3d4a6e"],ground:"#c9ced8",warn:[.8,1.0],sleep:[1.3,2.8],look:[1.3,2.1],fake:.2,dbl:.1,vmax:150,hz:null},
+ {name:"自動ドア",sub:"防犯カメラのライトに入るな。ライトが消えた隙に駆け抜けろ",watcher:"clerk",sky:["#26304e","#34405f"],ground:"#b9bfca",warn:[.6,.8],sleep:[1.0,2.4],look:[1.4,2.3],fake:.3,dbl:.25,vmax:160,hz:"camera"},
+ {name:"深夜の路地",sub:"クラクションが鳴ったら横断歩道から離れろ",watcher:"cat",sky:["#0b1024","#1b2547"],ground:"#3a3f52",warn:[.45,.62],sleep:[.9,2.2],look:[1.0,1.9],fake:.35,dbl:.3,vmax:170,hz:"car"},
+ {name:"夜明けの海",sub:"波にのまれると押し戻される",watcher:"gull",sky:["#ff9e6b","#ffd6a0"],ground:"#f1d7a3",warn:[.35,.5],sleep:[.8,1.9],look:[.9,1.6],fake:.4,dbl:.35,vmax:175,hz:"wave"}];
+const X0=60,X1=450,GY=700;
+const CAM={a:170,b:370,w:64,per:3.4},CROSS={a:215,b:320};
+let HARD=false;
+let hardUnlocked=false;try{hardUnlocked=localStorage.getItem("oni_hard_unlocked")==="1"}catch(_){}
 
 /* ---------- 音 ---------- */
 let AC=null,muted=false,bgOn=false,nextT=0,step=0;try{muted=localStorage.getItem("oni_mute")==="1"}catch(_){}
@@ -58,6 +61,7 @@ try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(_){}
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==="suspended")AC.resume();return AC}
 function tone(f,d,g0=.2,type="square",t0=0,f2){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g0,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.05)}
 const SFX={step(){tone(320+Math.random()*60,.05,.06,"triangle")},warn(){tone(880,.12,.18,"square");tone(660,.18,.18,"square",.12)},caught(){tone(300,.5,.25,"sawtooth",0,80)},clear(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,.15,"square",i*.1))},win(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.35,.14,"triangle",i*.12))}};
+SFX.item=()=>{tone(988,.08,.15,'square');tone(1319,.12,.15,'square',.07)};SFX.horn=()=>{tone(440,.25,.2,'sawtooth');tone(440,.5,.2,'sawtooth',.32)};SFX.wave=()=>{tone(200,.8,.08,'triangle',0,90)};
 const BASS=[45,45,48,45,43,43,41,40],MEL=[69,0,72,0,71,0,69,67,64,0,0,0,65,0,64,0];const mtof=m=>440*Math.pow(2,(m-69)/12);
 function bgTick(){const a=AC;if(!a||muted)return;while(nextT<a.currentTime+.2){const t=nextT-a.currentTime;
   if(step%2===0)tone(mtof(BASS[(step>>1)%8]),.18,.12,"triangle",t);const m=MEL[step%16];if(m)tone(mtof(m),.12,.05,"square",t);step++;nextT+=.19}}
@@ -68,40 +72,70 @@ function setMute(m){muted=m;try{localStorage.setItem("oni_mute",m?"1":"0")}catch
 snd.addEventListener("pointerdown",e=>e.stopPropagation());snd.addEventListener("click",e=>{e.stopPropagation();setMute(!muted);ac()});setMute(muted);
 
 /* ---------- 状態 ---------- */
-let mode="title",si=0,x=X0,t0=0,elapsed=0,caught=0,holding=false,walk=0,lastStep=0;
-let wst="sleep",wt=0,wdur=2,isFake=false,modeT=0,shake=0,flash=0,best=null;
-try{best=JSON.parse(localStorage.getItem("oni_best")||"null")}catch(_){}
-const R=(a)=>a[0]+Math.random()*(a[1]-a[0]);
-function startStage(i){si=i;x=X0;wst="sleep";wdur=R(ST[i].sleep)+.6;wt=0;mode="intro";modeT=0}
-function newGame(){elapsed=0;caught=0;startStage(0)}
+let mode="title",si=0,x=X0,v=0,lives=3,elapsed=0,caught=0,got=0,holding=false,walk=0,lastStep=0;
+let wst="sleep",wt=0,wdur=2,isFake=false,modeT=0,shake=0,flash=0,msg=null,best={n:null,h:null};
+let items=[],itemTimer=0,spawned=0,hzT=0,car={s:"idle",t:0,next:3},wave={s:"idle",t:0,next:2.5,x:W+40},grace=0;
+try{best=JSON.parse(localStorage.getItem("oni_best2")||'{"n":null,"h":null}')}catch(_){}
+const R=a=>a[0]+Math.random()*(a[1]-a[0]);
+const M=k=>HARD?({warn:.72,sleep:.82,look:1.1,cam:.78,horn:.7,wave:.8}[k]):1;
+function say(t,c="#fff"){msg={t,c,at:0}}
+function startStage(i){si=i;x=X0;v=0;wst="sleep";wdur=R(ST[i].sleep)*M("sleep")+.6;wt=0;items=[];itemTimer=1.2;spawned=0;hzT=0;car={s:"idle",t:0,next:2.2+Math.random()*1.5};wave={s:"idle",t:0,next:2+Math.random(),x:W+40};grace=0;mode="intro";modeT=0}
+function newGame(h){HARD=!!h;elapsed=0;caught=0;got=0;lives=3;startStage(0)}
 
 /* ---------- 入力 ---------- */
-function down(e){e.preventDefault();ac();bgStart();
-  if(mode==="title"){newGame();return}
-  if(mode==="result"){const p=toLocal(e);if(p.y>760&&p.y<840&&p.x>60&&p.x<480){if(p.x<270)newGame();else saveImg()}return}
+function toLocal(e){const r=cv.getBoundingClientRect(),dpr=cv.width/r.width;return{x:((e.clientX-r.left)*dpr-ox)/sc,y:((e.clientY-r.top)*dpr-oy)/sc}}
+function down(e){e.preventDefault();ac();bgStart();const p=e.clientX!=null?toLocal(e):{x:W/2,y:820};
+  if(mode==="title"){if(hardUnlocked&&p.y>880)newGame(true);else newGame(false);return}
+  if(mode==="result"||mode==="over"){if(p.y>740&&p.y<850&&p.x>50&&p.x<490){if(p.x<270||mode==="over")newGame(HARD);else saveImg()}else if(p.y>860){mode="title";modeT=0}return}
   holding=true}
 function up(){holding=false}
-function toLocal(e){const r=cv.getBoundingClientRect(),dpr=cv.width/r.width;return{x:((e.clientX-r.left)*dpr-ox)/sc,y:((e.clientY-r.top)*dpr-oy)/sc}}
 cv.addEventListener("pointerdown",down);addEventListener("pointerup",up);addEventListener("pointercancel",up);cv.addEventListener("pointerleave",up);
-addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowRight"){if(!holding)down(e);holding=mode==="play"}});addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowRight")up()});
+addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowRight"){if(e.repeat)return;if(mode==="play")holding=true;else down({preventDefault(){},clientX:null})}});addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowRight")up()});
 
 /* ---------- 更新 ---------- */
-let prev=performance.now();
+function getCaught(why){if(grace>0)return;lives--;caught++;elapsed+=2;v=0;holding=false;shake=12;flash=1;SFX.caught();grace=1.6;
+  mode=lives<=0?"over":"caught";modeT=0;say(why,"#ff6b7a")}
+function camX(){const per=CAM.per*M("cam"),ph=(hzT%per)/per;if(ph>.58)return null;return CAM.a+(CAM.b-CAM.a)*(ph/.58)}
+function camPh(){const per=CAM.per*M("cam");return (hzT%per)/per}
 function update(dt){
-  modeT+=dt;shake=Math.max(0,shake-dt*30);flash=Math.max(0,flash-dt*2);
-  if(mode==="intro"&&modeT>1.4){mode="play";modeT=0}
-  if(mode==="play"){elapsed+=dt;const s=ST[si];
-    wt+=dt;if(wt>=wdur){wt=0;
-      if(wst==="sleep"){wst="warn";wdur=R(s.warn);isFake=Math.random()<s.fake;SFX.warn()}
-      else if(wst==="warn"){if(isFake){wst="sleep";wdur=R(s.sleep)}else{wst="look";wdur=R(s.look)}}
-      else{wst="sleep";wdur=R(s.sleep)}}
-    if(holding){x+=s.speed*dt;walk+=dt*14;if(elapsed-lastStep>.16){SFX.step();lastStep=elapsed}
-      if(wst==="look"&&wt>.12){mode="caught";modeT=0;caught++;elapsed+=3;shake=12;flash=1;SFX.caught();holding=false}}
-    if(x>=X1){x=X1;mode="clear";modeT=0;holding=false;if(si===ST.length-1)SFX.win();else SFX.clear()}}
-  if(mode==="caught"&&modeT>1.3){x=Math.max(X0,x-(X1-X0)*.35);wst="sleep";wt=0;wdur=R(ST[si].sleep)+.4;mode="play";modeT=0}
-  if(mode==="clear"&&modeT>(si===ST.length-1?2.6:1.5)){if(si<ST.length-1)startStage(si+1);else{mode="result";modeT=0;const sc0=score();if(!best||sc0.time<best.time){best=sc0;try{localStorage.setItem("oni_best",JSON.stringify(best))}catch(_){}}}}
+  modeT+=dt;shake=Math.max(0,shake-dt*30);flash=Math.max(0,flash-dt*2);if(msg){msg.at+=dt;if(msg.at>1.1)msg=null}
+  if(mode==="intro"&&modeT>1.6){mode="play";modeT=0}
+  if(mode==="caught"&&modeT>1.1){x=Math.max(X0,x-(X1-X0)*.22);wst="sleep";wt=0;wdur=R(ST[si].sleep)*M("sleep")+.5;mode="play";modeT=0}
+  if(mode==="clear"&&modeT>(si===ST.length-1?2.6:1.4)){if(si<ST.length-1)startStage(si+1);else finishRun()}
+  if(mode!=="play")return;
+  const s=ST[si];elapsed+=dt;grace=Math.max(0,grace-dt);hzT+=dt;
+  // 見張り
+  wt+=dt;if(wt>=wdur){wt=0;
+    if(wst==="sleep"){wst="warn";wdur=R(s.warn)*M("warn");isFake=Math.random()<s.fake;SFX.warn()}
+    else if(wst==="warn"){if(isFake){wst="sleep";wdur=R(s.sleep)*M("sleep")}else{wst="look";wdur=R(s.look)*M("look")}}
+    else{if(Math.random()<s.dbl+(HARD?.15:0)){wst="warn";wdur=.24;isFake=false;say("二度見！？","#ffe14d")}else{wst="sleep";wdur=R(s.sleep)*M("sleep")}}}
+  // おにぎりの動き（慣性あり）
+  if(holding){v=Math.min(s.vmax*(HARD?1.08:1),v+300*dt)}else{v=Math.max(0,v-430*dt)}
+  x+=v*dt;if(v>1){walk+=dt*(6+v/12);if(elapsed-lastStep>Math.max(.09,.22-v/1200)){SFX.step();lastStep=elapsed}}
+  if(wst==="look"&&wt>.1&&v>14)getCaught(s.watcher==="cat"?"猫に見つかった！":s.watcher==="gull"?"カモメに見つかった！":"店員に見つかった！");
+  // 仕掛け
+  if(s.hz==="camera"){const cx=camX();if(cx!=null&&Math.abs(x-cx)<CAM.w/2+6)getCaught("カメラに映った！")}
+  if(s.hz==="car"){car.t+=dt;
+    if(car.s==="idle"&&car.t>car.next){car.s="horn";car.t=0;SFX.horn()}
+    else if(car.s==="horn"&&car.t>1.0*M("horn")){car.s="pass";car.t=0}
+    else if(car.s==="pass"){if(x>CROSS.a-10&&x<CROSS.b+10&&car.t>.15&&car.t<.55)getCaught("車のライトに照らされた！");if(car.t>.75){car.s="idle";car.t=0;car.next=2.6+Math.random()*2.4}}}
+  if(s.hz==="wave"){wave.t+=dt;
+    if(wave.s==="idle"&&wave.t>wave.next){wave.s="warn";wave.t=0;SFX.wave()}
+    else if(wave.s==="warn"&&wave.t>.85*M("wave")){wave.s="in";wave.t=0}
+    else if(wave.s==="in"){wave.x=W+40-(W+40-300)*Math.min(1,wave.t/.55);if(wave.t>.95){wave.s="out";wave.t=0}}
+    else if(wave.s==="out"){wave.x=300+(W+40-300)*Math.min(1,wave.t/.6);if(wave.t>.6){wave.s="idle";wave.t=0;wave.next=2.2+Math.random()*2}}
+    if((wave.s==="in"||wave.s==="out")&&x>wave.x-6&&grace<=0){x=Math.max(X0,x-80);v=0;holding=false;grace=1;shake=8;say("波にのまれた！","#7fd4ff")}}
+  // 具の出現
+  itemTimer-=dt;if(spawned<3&&itemTimer<=0){const ix=Math.min(X1-25,Math.max(X0+40,x+70+Math.random()*130));items.push({x:ix,life:3.2,k:spawned%3,got:false});spawned++;itemTimer=1.6+Math.random()*1.8}
+  for(const it of items){if(it.got)continue;it.life-=dt;if(Math.abs(it.x-x)<28){it.got=true;got++;SFX.item();say(["梅干しゲット！","鮭ゲット！","ツナマヨゲット！"][it.k],"#ffd166")}}
+  items=items.filter(it=>it.got?false:it.life>0);
+  if(x>=X1){x=X1;v=0;holding=false;mode="clear";modeT=0;if(si===ST.length-1)SFX.win();else SFX.clear()}
 }
-function score(){const time=Math.round(elapsed*10)/10;let rank="C";if(time<26&&caught===0)rank="S";else if(time<34&&caught<=1)rank="A";else if(time<45)rank="B";return{time,caught,rank}}
+function score(){const time=Math.round(elapsed*10)/10,pts=time+caught*3-got*1.2;let rank="C";
+  const th=HARD?[30,40,52]:[24,32,44];if(pts<th[0]&&caught===0)rank="S";else if(pts<th[1])rank="A";else if(pts<th[2])rank="B";
+  return{time,caught,got,rank,title:got>=12?"具マスター":caught===0?"忍びの達人":"",hard:HARD}}
+function finishRun(){mode="result";modeT=0;const r=score(),k=HARD?"h":"n";if(!best[k]||r.time<best[k].time)best[k]=r;
+  if(!HARD){hardUnlocked=true;try{localStorage.setItem("oni_hard_unlocked","1")}catch(_){}}try{localStorage.setItem("oni_best2",JSON.stringify(best))}catch(_){}}
 
 /* ---------- 描画パーツ ---------- */
 function rr(x0,y0,w,h,r){g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x0+w,y0,x0+w,y0+h,r);g.arcTo(x0+w,y0+h,x0,y0+h,r);g.arcTo(x0,y0+h,x0,y0,r);g.arcTo(x0,y0,x0+w,y0,r);g.closePath()}
@@ -176,32 +210,74 @@ function holdArea(){
   text("見張りが振り向いたら指を離せ！",W/2,940-12,18,"#ffffffcc",FONT_M,0);
 }
 
+/* ---------- 仕掛けと具の描画 ---------- */
+function drawHazard(s,t){
+  if(s.hz==="camera"){const cx0=camX(),off=cx0==null,ph=camPh(),cx=off?CAM.b-(CAM.b-CAM.a)*((ph-.58)/.42):cx0;g.fillStyle="#ffffff10";g.fillRect(CAM.a-CAM.w/2,GY-4,CAM.b-CAM.a+CAM.w,8);
+    if(!off){g.save();g.globalAlpha=.32+.06*Math.sin(t*12);const gr=g.createLinearGradient(0,230,0,GY);gr.addColorStop(0,"#fff6b0");gr.addColorStop(1,"#ffe066");g.fillStyle=gr;
+    g.beginPath();g.moveTo(cx-10,240);g.lineTo(cx+10,240);g.lineTo(cx+CAM.w/2,GY+8);g.lineTo(cx-CAM.w/2,GY+8);g.closePath();g.fill();g.restore()}else{text("…",cx,268,26,"#ffffff88",FONT_D,0)}
+    g.fillStyle="#2b2f3a";rr(cx-26,214,52,30,8);g.fill();g.fillStyle=off?"#555":"#ff3b4f";g.beginPath();g.arc(cx+14,229,5,0,7);g.fill();g.fillStyle="#555";g.fillRect(cx-3,190,6,26);g.fillRect(CAM.a-30,186,CAM.b-CAM.a+60,6)}
+  if(s.hz==="car"){g.fillStyle="#ffffff";for(let i=0;i<5;i++){g.globalAlpha=.6;g.fillRect(CROSS.a+i*22,GY+4,12,44)}g.globalAlpha=1;
+    if(car.s==="horn"){const k=car.t*8%1<.5;if(k)text("プッ！プーッ！",120,560,40,"#ffe14d",FONT_D,8);g.save();g.globalAlpha=.25+.2*Math.sin(t*20);g.fillStyle="#fff7c2";g.beginPath();g.moveTo(0,GY-70);g.lineTo(CROSS.b+40,GY-10);g.lineTo(CROSS.b+40,GY+70);g.lineTo(0,GY+70);g.fill();g.restore()}
+    if(car.s==="pass"){const cx=-260+car.t/.75*(W+520);g.save();g.globalAlpha=.6;g.fillStyle="#fff7c2";g.beginPath();g.moveTo(cx+150,GY-50);g.lineTo(cx+420,GY-90);g.lineTo(cx+420,GY+70);g.lineTo(cx+150,GY+40);g.fill();g.restore();
+      g.fillStyle="#d1342b";rr(cx,GY-90,160,70,18);g.fill();g.fillStyle="#9fd3ff";rr(cx+30,GY-82,90,26,6);g.fill();g.fillStyle="#111";g.beginPath();g.arc(cx+35,GY-18,16,0,7);g.arc(cx+125,GY-18,16,0,7);g.fill();g.fillStyle="#fff7a0";g.fillRect(cx+152,GY-62,10,14)}}
+  if(s.hz==="wave"){if(wave.s==="warn"){g.globalAlpha=.6+.4*Math.sin(t*20);text("波が来る！",400,600,32,"#bff3ff",FONT_D,7);g.globalAlpha=1}
+    if(wave.s==="in"||wave.s==="out"){g.save();g.globalAlpha=.92;g.fillStyle="#2fa6d6";g.beginPath();g.moveTo(wave.x,GY-30);for(let k=0;k<=8;k++){g.lineTo(wave.x+k*30,GY-30-Math.sin(t*10+k)*8)}g.lineTo(W,GY+90);g.lineTo(wave.x-20,GY+90);g.fill();g.fillStyle="#ffffff";g.globalAlpha=.9;for(let k=0;k<6;k++){g.beginPath();g.arc(wave.x+k*14,GY-28+Math.sin(t*12+k)*4,7,0,7);g.fill()}g.restore()}}
+}
+function drawItems(t){for(const it of items){if(it.life<1&&Math.floor(t*10)%2)continue;const y=GY-36+Math.sin(t*5+it.x)*5;
+  g.save();g.translate(it.x,y);g.fillStyle="#fff3";g.beginPath();g.arc(0,0,24,0,7);g.fill();
+  if(it.k===0){g.fillStyle="#d1243b";g.beginPath();g.arc(0,0,14,0,7);g.fill();g.fillStyle="#ff8fa0";g.beginPath();g.arc(-5,-5,4,0,7);g.fill()}
+  else if(it.k===1){g.fillStyle="#ff8a5c";rr(-16,-9,32,18,8);g.fill();g.strokeStyle="#ffd1bd";g.lineWidth=2;for(let i=-8;i<=8;i+=8){g.beginPath();g.moveTo(i,-8);g.lineTo(i+4,8);g.stroke()}}
+  else{g.fillStyle="#f3e9c9";g.beginPath();g.ellipse(0,0,16,11,0,0,7);g.fill();g.fillStyle="#e0c27a";g.beginPath();g.ellipse(3,-2,7,4,0,0,7);g.fill()}
+  g.restore()}}
+function hud(){
+  const s=ST[si];g.fillStyle="#0d1326cc";rr(16,64,W-32,112,20);g.fill();
+  text(`STAGE ${si+1}  ${s.name}`,34,90,22,"#fff",FONT_M,0,"left");if(HARD)text("HARD",W-34,90,20,"#ff6b7a",FONT_D,0,"right");
+  for(let i=0;i<3;i++){g.globalAlpha=i<lives?1:.2;g.fillStyle="#1f3a2b";rr(34+i*30,112,22,28,4);g.fill();g.strokeStyle="#7ee08a";g.lineWidth=2;g.stroke()}g.globalAlpha=1;
+  text(`具 ${got}`,150,126,20,"#ffd166",FONT_M,0,"left");text(`⏱ ${elapsed.toFixed(1)}秒`,W-34,126,22,"#ffd166",FONT_M,0,"right");
+  const p=(x-X0)/(X1-X0),bx=34,bw=W-68;g.fillStyle="#ffffff22";rr(bx,152,bw,12,6);g.fill();g.fillStyle="#7ee08a";rr(bx,152,Math.max(12,bw*((si+p)/ST.length)),12,6);g.fill();
+  for(let i=1;i<ST.length;i++){g.fillStyle="#0d1326";g.fillRect(bx+bw*i/ST.length-1,150,3,16)}
+  // スピードメーター
+  const sp=v/(s.vmax*(HARD?1.08:1));g.fillStyle="#0d1326aa";rr(40,770,W-80,16,8);g.fill();g.fillStyle=sp>.75?"#ff6a4d":sp>.4?"#ffd166":"#7ee08a";rr(40,770,Math.max(16,(W-80)*sp),16,8);g.fill();
+  text(sp>.75?"速すぎ注意！":"スピード",W/2,756,18,sp>.75?"#ff8a8a":"#ffffffbb",FONT_M,5)}
+function holdArea(){
+  g.fillStyle=holding?"#ff6a4d":"#ffffff18";rr(40,800,W-80,110,30);g.fill();g.lineWidth=4;g.strokeStyle="#ffffff55";g.stroke();
+  text(holding?"そろり…そろり…":"長押しで進む",W/2,855,34,"#fff",FONT_D,7);
+  text("離してもすぐには止まれない！",W/2,936,18,"#ffffffcc",FONT_M,0)}
+function button(x0,y0,w,h,col,label,size=26){g.fillStyle=col;rr(x0,y0,w,h,20);g.fill();text(label,x0+w/2,y0+h/2,size,"#fff",FONT_D,0)}
+
 /* ---------- 画面 ---------- */
 function draw(t){
   g.setTransform(1,0,0,1,0,0);g.fillStyle="#0d1326";g.fillRect(0,0,cv.width,cv.height);
   const sx=shake?(Math.random()-.5)*shake:0;g.setTransform(sc,0,0,sc,ox+sx*sc,oy);
-  if(mode==="title"){scene(ST[0],t);g.fillStyle="#0d1326aa";g.fillRect(0,0,W,H);
-    text("深夜3時——",W/2,170,30,"#ffd166",FONT_M,6);text("おにぎり",W/2,270,96,"#fff",FONT_D,12);text("大脱走",W/2,380,110,"#ff6a4d",FONT_D,12);
-    onigiri(W/2,560+Math.sin(t*3)*8,1.6,{moving:true});walk=t*8;
-    text("見張りが振り向いたら止まれ。",W/2,680,24,"#fff",FONT_M,6);text("海を目指して、自由になれ。",W/2,716,24,"#fff",FONT_M,6);
-    g.globalAlpha=.6+.4*Math.sin(t*4);text("タップでスタート",W/2,830,38,"#fff",FONT_D,8);g.globalAlpha=1;
-    if(best)text(`ベスト ${best.time}秒（${best.rank}ランク）`,W/2,900,20,"#ffd166",FONT_M,5);return}
-  if(mode==="result"){const r=score();scene(ST[3],t);g.fillStyle="#0d1326cc";g.fillRect(0,0,W,H);
-    text("自由になった！",W/2,150,50,"#7ee08a",FONT_D,9);onigiri(W/2,280,2.0,{surf:true,moving:true});
-    text(r.rank,W/2,500,120,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text("ランク",W/2,575,26,"#fff",FONT_M,6);
-    text(`タイム ${r.time}秒`,W/2,630,32,"#fff",FONT_M,6);text(`見つかった回数 ${r.caught}回`,W/2,676,26,"#ffb3b3",FONT_M,6);
-    g.fillStyle="#ff6a4d";rr(60,770,200,66,20);g.fill();text("もう一回",160,803,26,"#fff",FONT_D,0);
-    g.fillStyle="#1f8a5b";rr(280,770,200,66,20);g.fill();text("結果を保存",380,803,24,"#fff",FONT_D,0);
-    text("@tsuginolab ・ tsuginolab.github.io/onigiri",W/2,900,18,"#ffffffaa",FONT_M,0);return}
-  const s=ST[si];scene(s,t);watcher(s.watcher,mode==="play"?wst:"sleep",t);
+  if(mode==="title"){si=0;scene(ST[0],t);g.fillStyle="#0d1326aa";g.fillRect(0,0,W,H);
+    text("深夜3時——",W/2,150,30,"#ffd166",FONT_M,6);text("おにぎり",W/2,245,96,"#fff",FONT_D,12);text("大脱走",W/2,355,110,"#ff6a4d",FONT_D,12);
+    walk=t*8;onigiri(W/2,520+Math.sin(t*3)*8,1.5,{moving:true});
+    text("見張りが振り向いたら止まれ。でも急には止まれない。",W/2,640,19,"#fff",FONT_M,5);text("カメラ・車・波をかわして、海で自由になれ。",W/2,672,19,"#fff",FONT_M,5);
+    g.globalAlpha=.65+.35*Math.sin(t*4);button(70,780,W-140,84,"#ff6a4d","タップでスタート",34);g.globalAlpha=1;
+    if(hardUnlocked)button(110,885,W-220,60,"#7a1f2b","ハードモード",24);
+    if(best.n)text(`ベスト ${best.n.time}秒（${best.n.rank}）`,W/2,hardUnlocked?960-8:900,18,"#ffd166",FONT_M,5);return}
+  if(mode==="result"||mode==="over"){const r=score(),win=mode==="result";scene(ST[win?3:si],t);g.fillStyle="#0d1326d0";g.fillRect(0,0,W,H);
+    if(win){text("自由になった！",W/2,140,50,"#7ee08a",FONT_D,9);onigiri(W/2,270,1.8,{surf:true,moving:true});walk=t*6;
+      text(r.rank,W/2,430,110,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text(`${HARD?"ハード":"ノーマル"}ランク`,W/2,500,22,"#fff",FONT_M,5);
+      text(`タイム ${r.time}秒`,W/2,552,30,"#fff",FONT_M,6);text(`集めた具 ${r.got}／12`,W/2,596,24,"#ffd166",FONT_M,5);text(`見つかった回数 ${r.caught}回`,W/2,634,22,"#ffb3b3",FONT_M,5);
+      if(r.title)text(`称号：${r.title}`,W/2,684,26,"#7ee08a",FONT_D,6);
+      button(60,760,200,70,"#ff6a4d","もう一回");button(280,760,200,70,"#1f8a5b","結果を保存",24);
+      if(!HARD)text("ハードモードが解放された！",W/2,872,22,"#ff8a8a",FONT_M,5);text("タイトルへ戻る",W/2,912,18,"#ffffffaa",FONT_M,0)}
+    else{text("見つかりすぎた…",W/2,240,56,"#ff6b7a",FONT_D,10);onigiri(W/2,400,1.6,{scared:true});
+      text(`STAGE ${si+1}「${ST[si].name}」で力尽きた`,W/2,540,24,"#fff",FONT_M,6);text(`タイム ${r.time}秒 ／ 集めた具 ${r.got}`,W/2,584,22,"#ffd166",FONT_M,5);
+      button(120,760,300,74,"#ff6a4d","もう一回挑戦");text("タイトルへ戻る",W/2,912,18,"#ffffffaa",FONT_M,0)}
+    return}
+  const s=ST[si];scene(s,t);drawHazard(s,t);drawItems(t);watcher(s.watcher,mode==="play"?wst:"sleep",t);
   const done=mode==="clear"&&si===ST.length-1;
-  onigiri(x,GY-50-(done&&modeT>.8?30:0),1,{moving:(holding&&mode==="play")||(done&&modeT>.8),surf:done&&modeT>.8,scared:mode==="caught"||(wst==="warn"&&mode==="play")});
+  if(!(grace>0&&Math.floor(t*12)%2&&mode==="play"))onigiri(x,GY-50-(done&&modeT>.8?30:0),1,{moving:(v>1&&mode==="play")||(done&&modeT>.8),surf:done&&modeT>.8,scared:mode==="caught"||(wst==="warn"&&mode==="play")});
   hud();if(mode==="play")holdArea();
-  if(mode==="intro"){g.fillStyle="#0d1326aa";g.fillRect(0,0,W,H);const k=Math.min(1,modeT/.3);text(`STAGE ${si+1}`,W/2,380,40*k+20,"#ffd166",FONT_D,8);text(s.name,W/2,450,62,"#fff",FONT_D,10);text(s.sub,W/2,520,24,"#fff",FONT_M,6)}
-  if(mode==="caught"){text("見つかった！",W/2,430,72,"#ff3b4f",FONT_D,12);text("+3秒 ／ 少し戻される",W/2,500,24,"#fff",FONT_M,6)}
+  if(msg){const k=Math.min(1,msg.at/.15);g.globalAlpha=msg.at>.8?Math.max(0,(1.1-msg.at)/.3):1;text(msg.t,W/2,300,38*(.7+.3*k),msg.c,FONT_D,8);g.globalAlpha=1}
+  if(mode==="intro"){g.fillStyle="#0d1326bb";g.fillRect(0,0,W,H);const k=Math.min(1,modeT/.3);text(`STAGE ${si+1}`,W/2,380,40*k+20,"#ffd166",FONT_D,8);text(s.name,W/2,450,62,"#fff",FONT_D,10);text(s.sub,W/2,520,21,"#fff",FONT_M,6)}
+  if(mode==="caught")text("見つかった！",W/2,440,72,"#ff3b4f",FONT_D,12);
   if(mode==="clear"){text(done?"海に着いた…！":"CLEAR!",W/2,430,done?62:84,"#7ee08a",FONT_D,12);if(done&&modeT>.8)text("海苔で、波に乗った！",W/2,500,30,"#fff",FONT_M,6)}
   if(flash){g.fillStyle=`rgba(255,40,60,${flash*.35})`;g.fillRect(0,0,W,H)}
 }
+let prev=performance.now();
 function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;update(dt);draw(now/1000);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
@@ -209,23 +285,15 @@ requestAnimationFrame(loop);
 async function saveImg(){
   const m=document.getElementById("modal");m.classList.add("on");document.getElementById("mk").textContent="画像を作成中…";
   try{await document.fonts.ready;const r=score(),c=document.createElement("canvas");c.width=1080;c.height=1920;const q=c.getContext("2d");
-    const keep=[g,sc,ox,oy];
     const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;
-    // 結果画面を描いて拡大
-    const saveG=g;
-    q.fillStyle="#0d1326";q.fillRect(0,0,1080,1920);
-    const gg=tmp.getContext("2d");
-    window.__g=gg;
-    gg.setTransform(1,0,0,1,0,0);
-    // 結果画面の再描画
-    const oldCtx=g;g=gg;const os=sc,oox=ox,ooy=oy;sc=1;ox=0;oy=0;g.setTransform(1,0,0,1,0,0);
+    const oldG=g,os=sc,oox=ox,ooy=oy;g=tmp.getContext("2d");sc=1;ox=0;oy=0;const osi=si;si=3;
     scene(ST[3],0);g.fillStyle="#0d1326cc";g.fillRect(0,0,W,H);
-    text("おにぎり大脱走",W/2,110,48,"#fff",FONT_D,9);text("自由になった！",W/2,180,40,"#7ee08a",FONT_D,8);onigiri(W/2,310,2.0,{surf:true});
-    text(r.rank,W/2,520,120,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text("ランク",W/2,595,26,"#fff",FONT_M,6);
-    text(`タイム ${r.time}秒`,W/2,660,36,"#fff",FONT_M,6);text(`見つかった回数 ${r.caught}回`,W/2,712,28,"#ffb3b3",FONT_M,6);
-    text("きみは何秒で海に行ける？",W/2,800,30,"#ffd166",FONT_M,6);text("tsuginolab.github.io/onigiri",W/2,860,24,"#fff",FONT_M,5);text("@tsuginolab",W/2,900,22,"#ffffffbb",FONT_M,0);
-    g=oldCtx;sc=os;ox=oox;oy=ooy;
-    q.drawImage(tmp,0,0,W,H,0,0,1080,1920);
+    text("おにぎり大脱走",W/2,100,48,"#fff",FONT_D,9);text(`${HARD?"ハード":"ノーマル"}クリア！`,W/2,165,32,"#7ee08a",FONT_D,7);onigiri(W/2,310,2,{surf:true});
+    text(r.rank,W/2,470,120,r.rank==="S"?"#ffd166":"#fff",FONT_D,12);text("ランク",W/2,545,24,"#fff",FONT_M,6);
+    text(`タイム ${r.time}秒`,W/2,600,34,"#fff",FONT_M,6);text(`集めた具 ${r.got}／12 ・ 見つかった ${r.caught}回`,W/2,648,22,"#ffd166",FONT_M,5);
+    if(r.title)text(`称号：${r.title}`,W/2,700,28,"#7ee08a",FONT_D,6);
+    text("きみは何秒で海に行ける？",W/2,790,30,"#ffd166",FONT_M,6);text("tsuginolab.github.io/onigiri",W/2,850,24,"#fff",FONT_M,5);text("@tsuginolab",W/2,890,22,"#ffffffbb",FONT_M,0);
+    g=oldG;sc=os;ox=oox;oy=ooy;si=osi;q.drawImage(tmp,0,0,W,H,0,0,1080,1920);
     document.getElementById("shot").src=c.toDataURL("image/png");document.getElementById("mk").textContent="できた！";
   }catch(e){document.getElementById("mk").textContent="画像を作れませんでした。スクショで保存してね"}
 }
