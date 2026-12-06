@@ -69,6 +69,12 @@ setInterval(bgTick,60);
 function bgStart(){const a=ac();if(!a||bgOn)return;bgOn=true;nextT=a.currentTime+.1}
 const snd=document.getElementById("snd");
 function setMute(m){muted=m;try{localStorage.setItem("oni_mute",m?"1":"0")}catch(_){}snd.classList.toggle("off",m);snd.setAttribute("aria-label",m?"音をオンにする":"音をオフにする")}
+
+/* 画面を閉じたり別のアプリに移ったら音を止める */
+function pauseAll(){holding=false;try{if(AC&&AC.state==="running")AC.suspend()}catch(_){}}
+function resumeAll(){try{if(AC&&!muted){AC.resume().then(()=>{nextT=AC.currentTime+.1})}}catch(_){}}
+document.addEventListener("visibilitychange",()=>{document.hidden?pauseAll():resumeAll()});
+addEventListener("pagehide",pauseAll);addEventListener("blur",pauseAll);addEventListener("focus",resumeAll);
 snd.addEventListener("pointerdown",e=>e.stopPropagation());snd.addEventListener("click",e=>{e.stopPropagation();setMute(!muted);ac()});setMute(muted);
 
 /* ---------- 状態 ---------- */

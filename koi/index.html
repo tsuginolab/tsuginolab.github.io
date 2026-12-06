@@ -211,6 +211,12 @@ function thud(t0=0){const a=ac();if(!a||muted)return;const t=a.currentTime+t0,o=
 try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(_){}
 const BGM=$("bgm");let bgmHold=false;
 function bgmPlay(){if(muted||bgmHold)return;const p=BGM.play();if(p&&p.catch)p.catch(()=>{})}
+
+let wasPlaying=false;
+function pauseAll(){wasPlaying=!BGM.paused;BGM.pause();try{if(AC&&AC.state==="running")AC.suspend()}catch(_){}}
+function resumeAll(){if(muted)return;try{if(AC)AC.resume()}catch(_){}if(wasPlaying)bgmPlay()}
+document.addEventListener("visibilitychange",()=>{document.hidden?pauseAll():resumeAll()});
+addEventListener("pagehide",pauseAll);
 function setMute(m){muted=m;try{localStorage.setItem("koi_mute",m?"1":"0")}catch(_){}$("snd").classList.toggle("off",m);$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする");BGM.muted=m;if(m)BGM.pause();else bgmPlay()}
 $("snd").addEventListener("click",e=>{e.stopPropagation();setMute(!muted);if(!muted)beep(880,.08)});setMute(muted);
 const UNL=["touchend","click","keydown"];

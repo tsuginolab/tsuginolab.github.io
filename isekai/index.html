@@ -326,6 +326,12 @@ function bgmTick(){
 const BGM_EL=$("bgmEl");BGM_EL.volume=.55;
 function bgmStart(){if(SND.muted)return;const p=BGM_EL.play();if(p&&p.then)p.then(()=>{SND.bgmOn=true;$("snd").classList.remove("hint")}).catch(()=>{})}
 function bgmDuck(on){try{BGM_EL.volume=on?.15:.55}catch(_){}}
+
+let wasPlaying=false;
+function pauseAll(){wasPlaying=!BGM_EL.paused;BGM_EL.pause();try{if(SND.ac&&SND.ac.state==="running")SND.ac.suspend()}catch(_){}}
+function resumeAll(){if(SND.muted)return;try{if(SND.ac)SND.ac.resume()}catch(_){}if(wasPlaying)bgmStart()}
+document.addEventListener("visibilitychange",()=>{document.hidden?pauseAll():resumeAll()});
+addEventListener("pagehide",pauseAll);
 function setMute(m){SND.muted=m;try{localStorage.setItem("isekai_mute",m?"1":"0")}catch(_){}
   $("snd").setAttribute("aria-pressed",String(!m));$("snd").setAttribute("aria-label",m?"音をオンにする":"音をオフにする");$("snd").classList.toggle("off",m);if(m)$("snd").classList.remove("hint");
   BGM_EL.muted=m;if(m)BGM_EL.pause();if(SND.ac)SND.master.gain.setTargetAtTime(m?0:.9,SND.ac.currentTime,.05);
