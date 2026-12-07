@@ -29,7 +29,16 @@ button{font-family:inherit;cursor:pointer}
 #rec .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff2a2a;margin-right:6px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 #obj{top:calc(38px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:13px;opacity:.85;max-width:62vw}
-#lives{top:calc(14px + env(safe-area-inset-top));right:calc(66px + env(safe-area-inset-right));font-size:15px}
+#lives{top:calc(60px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));font-size:15px}
+#bMap{position:fixed;z-index:6;top:calc(8px + env(safe-area-inset-top));right:calc(62px + env(safe-area-inset-right));height:44px;padding:0 12px;border-radius:22px;border:2px solid #ffffff80;background:#0008;color:#fff;font-size:14px;display:none;align-items:center;gap:6px}
+#bMap.on{display:flex}
+#map{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000c;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom))}
+#map.on{display:flex}
+#map .tabs{display:flex;gap:8px}
+#map .tabs button{font-size:16px;padding:8px 20px;border:2px solid #d9d2bd;background:transparent;color:#d9d2bd}
+#map .tabs button.sel{background:#d9d2bd;color:#111}
+#mapC{max-width:100%;max-height:calc(100% - 120px);box-shadow:0 0 30px #000;image-rendering:auto}
+#map .hint{font-size:13px;color:#bbb}
 #lives.red{color:#ff4d4d}
 #sub{position:fixed;z-index:4;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,620px);text-align:center;font-size:19px;line-height:1.5;pointer-events:none;text-shadow:0 0 6px #000,0 0 3px #000,0 0 2px #000;opacity:0;transition:opacity .35s}
 #sub.on{opacity:1}
@@ -92,6 +101,8 @@ button{font-family:inherit;cursor:pointer}
 <div id="joy"><i></i></div>
 <div id="stam"><i></i></div>
 <button id="bAct" type="button"><span class="ring"></span><span class="lb">調べる</span></button>
+<button id="bMap" type="button" aria-label="校内案内図を開く"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>マップ</button>
+<div id="map" role="dialog" aria-label="校内案内図"><div class="tabs"><button type="button" data-f="2">2階</button><button type="button" data-f="1">1階</button></div><canvas id="mapC"></canvas><p class="hint">開いている間も、時間は止まらない</p><button class="btn" id="bMapClose" type="button">閉じる</button></div>
 <button id="snd" type="button" aria-label="音をオフにする"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 
 <div class="scr on" id="title">
@@ -100,7 +111,7 @@ button{font-family:inherit;cursor:pointer}
   <p class="ear">イヤホン推奨</p>
   <p class="warn">大きな音や、驚かせる演出があります</p>
   <button class="btn" id="bStart" type="button">はじめる</button>
-  <p class="note">スマホ：画面の左側をなぞって移動（端まで倒すと走る）・右側をなぞって見回す・右下のボタンで調べる<br>パソコン：WASDで移動・Shiftで走る・マウスで見回す・Eで調べる<br>走ると足音でシロに気づかれる。ロッカーやトイレの個室に隠れられる<br>3回捕まったらゲームオーバー</p>
+  <p class="note">スマホ：画面の左側をなぞって移動（端まで倒すと走る）・右側をなぞって見回す・右下のボタンで調べる・右上でマップ<br>パソコン：WASDで移動・Shiftで走る・マウスで見回す・Eで調べる・Mでマップ<br>走ると足音でシロに気づかれる。ロッカーやトイレの個室に隠れられる<br>3回捕まったらゲームオーバー</p>
 </div>
 <div class="scr" id="pause"><p>一時停止中</p><button class="btn" id="bResume" type="button">つづける</button></div>
 <div class="scr" id="over">
@@ -585,7 +596,7 @@ function newGame(){
   tubes.forEach(t=>{t.dead=false;t.on=1});hemi.intensity=.36;
   if(slamDoor)slamDoor.position.x=slamDoor.userData.open;placeKey();
   $("slats").classList.remove("on");updLives();setObj("");
-  ["rec","obj","lives"].forEach(i=>$(i).hidden=false);
+  ["rec","obj","lives"].forEach(i=>$(i).hidden=false);bMap.classList.add("on");closeMap();
   mode="play";ctl=false;fade.v=1;fadeTo(1,0);ambTo(1,3);joyIdle();
   after(.4,()=>fadeTo(0,2.5));after(1.2,()=>say("……寝てた？",2.4));
   after(2.6,()=>SND.chime());after(4.6,()=>say("もう真っ暗だ。",2.2));after(7.3,()=>say("早く帰らなきゃ。",2.2));
@@ -613,7 +624,7 @@ function jumpscare(dur,cb){faceBack.visible=true;
   const vid=useVideo();facePlane.material.map=vid?jvTex:faceTex;facePlane.material.color.setHex(vid?0xd8d8d4:0xc4c2be);facePlane.material.needsUpdate=true;facePlane.userData.vid=vid;
   if(vid){try{jv.currentTime=0;jv.play().catch(()=>{})}catch(_){}dur=Math.max(dur,1.2)}subQ=[];subCur=null;subEl.classList.remove("on");facePlane.visible=true;facePlane.userData.t=0;facePlane.userData.dur=dur;facePlane.userData.cb=cb;SND.scream();glitch=1;glitchHold=dur}
 
-function die(){if(mode!=="play")return;mode="dead";deaths++;updLives();chaseMusic(false);P.hidden=null;$("slats").classList.remove("on");inp.mx=inp.my=0;
+function die(){if(mode!=="play")return;closeMap();mode="dead";deaths++;updLives();chaseMusic(false);P.hidden=null;$("slats").classList.remove("on");inp.mx=inp.my=0;
   jumpscare(1.15,()=>{fade.v=1;fadeTo(1,0);M.active=false;Shiro.g.visible=false;Shiro.g.position.y=0;Shiro.hs.rotation.z=.18;
     if(deaths>=3){after(.9,gameOver,"sys");return}
     after(.5,()=>sayNow(`つかまった……（${deaths}／3）`,2.4),"sys");
@@ -624,7 +635,7 @@ function respawn(){let px,pz,pf,yaw;
   const of=pf===2?1:2,far=P.x<23*C?STAIRS.e:STAIRS.w;
   Object.assign(M,{active:true,fl:of,x:far.x,z:far.z,state:"wait",waitT:4,transit:null,sus:0,tgt:null,lostT:0,next:null});
   if(M.hunt)say("逃げろ",1.6)}
-function gameOver(){mode="over";chaseMusic(false);ambTo(0,1);["rec","obj","lives"].forEach(i=>$(i).hidden=true);bAct.classList.remove("on");joy.style.display="none";$("over").classList.add("on");if(document.pointerLockElement)document.exitPointerLock()}
+function gameOver(){bMap.classList.remove("on");closeMap();mode="over";chaseMusic(false);ambTo(0,1);["rec","obj","lives"].forEach(i=>$(i).hidden=true);bAct.classList.remove("on");joy.style.display="none";$("over").classList.add("on");if(document.pointerLockElement)document.exitPointerLock()}
 
 /* イベント */
 function events(dt){
@@ -645,7 +656,7 @@ function events(dt){
 }
 function ringLoop(){if(!ev.ringOn||mode==="over")return;SND.ring([cc(8),1,cc(2)]);after(3,ringLoop,"ring")}
 function flicker(pattern,fns={}){let t=0;pattern.forEach((d,i)=>{after(t,()=>{flashMul=i%2?1:0;SND.buzz();fns[i]&&fns[i]()},"fl");t+=d});after(t,()=>{flashMul=1;fns.end&&fns.end()},"fl")}
-function takeKey(){hasKey=true;keyMesh.visible=keyGlow.visible=false;SND.key();say("あった……！",1.4);ctl=false;inp.mx=inp.my=0;ev.ringOn=false;
+function takeKey(){closeMap();hasKey=true;keyMesh.visible=keyGlow.visible=false;SND.key();say("あった……！",1.4);ctl=false;inp.mx=inp.my=0;ev.ringOn=false;
   M.active=false;Shiro.g.visible=false;Shiro.g.position.y=0;chaseMusic(false);
   after(1.3,()=>{SND.blackout();flashMul=0;signLights.forEach(l=>l.intensity=0);signMats.forEach(m=>m.color.setHex(0x111111));winMats.forEach(m=>m.emissiveIntensity=.3);tubes.forEach(t=>t.dead=true);hemi.intensity=.22;ambTo(0,.2)},"ev");
   after(2.6,()=>SND.heart(1),"ev");after(3.5,()=>SND.heart(1),"ev");after(4.0,()=>SND.breath(),"ev");
@@ -809,8 +820,37 @@ function onStep(){
   else if(M.state==="patrol"){M.state="investigate";M.t=0;SND.tilt([M.x,2,M.z])}
   else if(M.state==="sus")M.sus+=.2}
 
+/* 校内案内図 */
+const mapEl=$("map"),mapC=$("mapC"),bMap=$("bMap");let mapFl=2;
+function drawMap(){const portrait=innerHeight>innerWidth;const cw=portrait?GH:GW,ch=portrait?GW:GH;
+  const avW=Math.min(innerWidth-24,900),avH=innerHeight-170,cs=Math.max(6,Math.floor(Math.min(avW/cw,avH/ch)));const dpr=Math.min(2,devicePixelRatio||1);
+  mapC.width=cw*cs*dpr+20*dpr;mapC.height=ch*cs*dpr+20*dpr;mapC.style.width=(cw*cs+20)+"px";mapC.style.height=(ch*cs+20)+"px";
+  const x=mapC.getContext("2d");x.setTransform(dpr,0,0,dpr,10*dpr,10*dpr);
+  const S=(cx,cy)=>portrait?[(GH-1-cy)*cs,cx*cs]:[cx*cs,cy*cs];
+  const g=gridOf(mapFl);x.fillStyle="#d9d2bd";x.fillRect(-10,-10,cw*cs+20,ch*cs+20);
+  for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){const c=g[cy][cx],[sx,sy]=S(cx,cy);
+    if(isFloor(c)){x.fillStyle=c==="S"?"#a99f86":("dthpxykg".includes(c)?"#c3bba3":"#f1ecdd");x.fillRect(sx,sy,cs,cs)}
+    else{x.fillStyle=c==="E"?"#2f8a55":(c==="L"||c==="T")?"#6d7a82":"#3a362d";x.fillRect(sx,sy,cs,cs)}}
+  x.textAlign="center";x.textBaseline="middle";
+  for(const r of ROOMS){if(r.fl!==mapFl)continue;const [ax,ay]=S(r.x0,r.y0),[bx,by]=S(r.x1,r.y1);const mx=(Math.min(ax,bx)+Math.max(ax,bx)+cs)/2,my=(Math.min(ay,by)+Math.max(ay,by)+cs)/2;
+    x.font=`${Math.max(11,Math.round(cs*.7))}px "DotGothic16",monospace`;x.fillStyle="#2a261d";x.fillText(r.name.replace("2階の","").replace("1階の",""),mx,my);
+    if(memoRead&&!hasKey&&keyRoom===r){x.strokeStyle="#d21f1f";x.lineWidth=3;x.beginPath();x.ellipse(mx,my,Math.abs(bx-ax)/2+cs*.7,Math.abs(by-ay)/2+cs*.7,0,0,Math.PI*2);x.stroke()}}
+  x.font=`${Math.max(9,Math.round(cs*.55))}px "DotGothic16",monospace`;x.fillStyle="#2a261d";
+  for(const s of [STAIRS.w,STAIRS.e]){const [sx,sy]=S(s.x/C-.5,s.z/C-.5);x.fillText("階段",sx+cs/2,sy+cs/2)}
+  if(mapFl===1){const [sx,sy]=S(22.5,15);x.fillStyle="#fff";x.fillText("玄関",sx+cs/2,sy+cs/2)}
+  if(mapFl===fl){const [px,py]=S(P.x/C-.5,P.z/C-.5);const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const ang=portrait?Math.atan2(fx,-fz):Math.atan2(fz,fx);
+    x.save();x.translate(px+cs/2,py+cs/2);x.rotate(ang);x.fillStyle="#d21f1f";x.beginPath();x.moveTo(cs*.75,0);x.lineTo(-cs*.45,-cs*.45);x.lineTo(-cs*.2,0);x.lineTo(-cs*.45,cs*.45);x.closePath();x.fill();x.restore()}
+  mapEl.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("sel",+b.dataset.f===mapFl))}
+function openMap(){if(mode!=="play")return;mapFl=fl;drawMap();mapEl.classList.add("on");inp.mx=inp.my=0;joyId=lookId=null;joyIdle()}
+function closeMap(){mapEl.classList.remove("on")}
+bMap.addEventListener("pointerdown",e=>e.stopPropagation());bMap.addEventListener("click",e=>{e.stopPropagation();ac();mapEl.classList.contains("on")?closeMap():openMap()});
+$("bMapClose").addEventListener("click",closeMap);mapEl.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{mapFl=+b.dataset.f;drawMap()}));
+mapEl.addEventListener("pointerdown",e=>e.stopPropagation());
+addEventListener("keydown",e=>{if(e.code==="KeyM"&&!e.repeat){mapEl.classList.contains("on")?closeMap():openMap()}});
+setInterval(()=>{if(mapEl.classList.contains("on")&&mapFl===fl)drawMap()},500);
+
 /* 脱出 */
-function escape(){mode="end";ctl=false;unlockP=0;SND.open();chaseMusic(false);M.active=false;Shiro.g.visible=false;bAct.classList.remove("on");joy.style.display="none";["rec","obj","lives"].forEach(i=>$(i).hidden=true);
+function escape(){bMap.classList.remove("on");closeMap();mode="end";ctl=false;unlockP=0;SND.open();chaseMusic(false);M.active=false;Shiro.g.visible=false;bAct.classList.remove("on");joy.style.display="none";["rec","obj","lives"].forEach(i=>$(i).hidden=true);
   if(document.pointerLockElement)document.exitPointerLock();
   whiteTo(1,1.2);ambTo(0,2);setTimeout(endScene,TEST?10:1500)}
 function photoDraw(c){const x=c.getContext("2d"),W=1080,H=1350;
@@ -893,7 +933,7 @@ resize();requestAnimationFrame(loop);
 
 /* テスト用 */
 if(TEST)window.__G={step(n=1,dt=1/30){for(let i=0;i<n;i++)step(dt);render()},inp,P,M,ev,ROOMS,STAIRS,lockers,cc,C,F1,F2,
-  get mode(){return mode},get deaths(){return deaths},get hasKey(){return hasKey},get ctl(){return ctl},get unlockP(){return unlockP},get fl(){return fl},get keyPos(){return keyPos},get keyRoom(){return keyRoom},get elapsed(){return elapsed},get TM(){return TM.map(o=>[o.tag,+o.t.toFixed(2)])},
+  get mode(){return mode},openMap,get deaths(){return deaths},get hasKey(){return hasKey},get ctl(){return ctl},get unlockP(){return unlockP},get fl(){return fl},get keyPos(){return keyPos},get keyRoom(){return keyRoom},get elapsed(){return elapsed},get TM(){return TM.map(o=>[o.tag,+o.t.toFixed(2)])},
   tp(x,z,yaw,f){if(f&&f!==fl)showFloor(f);P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},begin,doAct:()=>{inp.act=true},nearTarget:()=>tgt,activateMonster,broadcast,spot,jv,showFloor};
 </script>
 </body>
