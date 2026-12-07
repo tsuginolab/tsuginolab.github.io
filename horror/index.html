@@ -271,6 +271,11 @@ function drawFace(){const c=document.createElement("canvas");c.width=512;c.heigh
 const facePlane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xc4c2be,fog:false,depthTest:false,depthWrite:false}));
 facePlane.renderOrder=999;facePlane.visible=false;camera.add(facePlane);
 const faceBack=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:0,fog:false,depthTest:false,depthWrite:false}));faceBack.renderOrder=998;faceBack.position.z=-.31;faceBack.visible=false;camera.add(faceBack);
+/* 実写風のジャンプスケア映像（読み込めないときは描いた顔を使う） */
+const jv=document.createElement("video");jv.src="jump.mp4";jv.muted=true;jv.playsInline=true;jv.setAttribute("playsinline","");jv.setAttribute("webkit-playsinline","");jv.preload="auto";jv.crossOrigin="anonymous";
+const jvTex=new THREE.VideoTexture(jv);jvTex.colorSpace=THREE.SRGBColorSpace;jvTex.minFilter=THREE.LinearFilter;jvTex.magFilter=THREE.LinearFilter;
+let jvPrimed=false;function primeVideo(){if(jvPrimed)return;jvPrimed=true;try{jv.play().then(()=>{jv.pause();jv.currentTime=0}).catch(()=>{})}catch(_){}}
+function useVideo(){return jv.readyState>=2}
 function fitFace(){const d=.3,hh=2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));facePlane.position.set(0,0,-d);facePlane.userData.base=camera.aspect<1?hh*camera.aspect*1.32:hh*1.05}
 
 /* ---------- 校舎を組み立てる ---------- */
@@ -522,7 +527,9 @@ function startChase(){ev.chase=1;chaseMusic(true);ambTo(.5,1);setObj("玄関か�
 function spawnMonster(){M.x=cc(27);M.z=cc(6)+.8;M.state="chase";M.found=false;M.lastSeen=null;Shiro.setPose("crawl");Shiro.g.visible=true;M.screechT=3+rnd()*3;SND.screech([M.x,1,M.z])}
 function monsterOff(){M.state="off";Shiro.g.visible=false}
 
-function jumpscare(dur,cb){faceBack.visible=true;subQ=[];subCur=null;subEl.classList.remove("on");facePlane.visible=true;facePlane.userData.t=0;facePlane.userData.dur=dur;facePlane.userData.cb=cb;SND.scream();glitch=1;glitchHold=dur}
+function jumpscare(dur,cb){faceBack.visible=true;
+  const vid=useVideo();facePlane.material.map=vid?jvTex:faceTex;facePlane.material.color.setHex(vid?0xd8d8d4:0xc4c2be);facePlane.material.needsUpdate=true;facePlane.userData.vid=vid;
+  if(vid){try{jv.currentTime=0;jv.play().catch(()=>{})}catch(_){}dur=Math.max(dur,1.2)}subQ=[];subCur=null;subEl.classList.remove("on");facePlane.visible=true;facePlane.userData.t=0;facePlane.userData.dur=dur;facePlane.userData.cb=cb;SND.scream();glitch=1;glitchHold=dur}
 
 function die(){if(mode!=="play")return;mode="dead";deaths++;updLives();chaseMusic(false);P.hidden=null;$("slats").classList.remove("on");
   inp.mx=inp.my=0;
@@ -626,8 +633,10 @@ function step(dt){
   fade.v+=Math.sign(fade.to-fade.v)*Math.min(Math.abs(fade.to-fade.v),fade.sp*dt);white.v+=Math.sign(white.to-white.v)*Math.min(Math.abs(white.to-white.v),white.sp*dt);
   post.uniforms.uFade.value=fade.v;post.uniforms.uWhite.value=white.v;
   // ジャンプスケア
-  if(facePlane.visible){const u=facePlane.userData;u.t+=dt;const k=u.base*(1.05+Math.min(1,u.t*6)*.25+Math.sin(u.t*60)*.02);facePlane.scale.set(k,k,1);facePlane.rotation.z=(rnd()-.5)*.06;facePlane.position.x=(rnd()-.5)*.012;facePlane.position.y=(rnd()-.5)*.012;
-    if(u.t>=u.dur){facePlane.visible=false;faceBack.visible=false;const cb=u.cb;u.cb=null;cb&&cb()}}
+  if(facePlane.visible){const u=facePlane.userData;u.t+=dt;
+    if(u.vid){const hh=2*.3*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),vh=Math.max(hh,hh*camera.aspect/.5625)*(1.02+Math.sin(u.t*55)*.012);facePlane.scale.set(vh*.5625,vh,1)}
+    else{const k=u.base*(1.05+Math.min(1,u.t*6)*.25+Math.sin(u.t*60)*.02);facePlane.scale.set(k,k,1)}facePlane.rotation.z=(rnd()-.5)*.06;facePlane.position.x=(rnd()-.5)*.012;facePlane.position.y=(rnd()-.5)*.012;
+    if(u.t>=u.dur){facePlane.visible=false;faceBack.visible=false;if(u.vid)try{jv.pause()}catch(_){}const cb=u.cb;u.cb=null;cb&&cb()}}
   glitchHold-=dt;if(glitchHold<=0)glitch=Math.max(0,glitch-dt*2.5);
   if(mode!=="play"&&mode!=="dead"){updSub(dt);return}
   // タイマー
@@ -750,7 +759,7 @@ async function saveImg(){const m=$("modal");m.classList.add("on");$("mk").textCo
 $("bSave").addEventListener("click",saveImg);$("bClose").addEventListener("click",()=>$("modal").classList.remove("on"));
 
 /* 画面 */
-async function begin(){ac();unlockIOS();
+async function begin(){ac();unlockIOS();primeVideo();
   try{await Promise.race([document.fonts.load('16px "DotGothic16"'),new Promise(r=>setTimeout(r,1500))])}catch(_){}
   if(!floorGroups[1]){buildWorld();resize()}
   ["title","over","end","pause"].forEach(i=>$(i).classList.remove("on"));newGame()}
@@ -771,7 +780,7 @@ resize();requestAnimationFrame(loop);
 
 /* テスト用 */
 if(TEST)window.__G={step(n=1,dt=1/30){for(let i=0;i<n;i++)step(dt);render()},inp,P,M,ev,get mode(){return mode},get deaths(){return deaths},get hasKey(){return hasKey},get ctl(){return ctl},get unlockP(){return unlockP},get fl(){return fl},
-  tp(x,z,yaw){P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},begin,doAct:()=>{inp.act=true},nearTarget:()=>tgt,cc,C,lockers,set ctlv(v){ctl=v},get elapsed(){return elapsed},get flashMul(){return flashMul},spot,get TM(){return TM.map(o=>[o.tag,+o.t.toFixed(2)])}};
+  tp(x,z,yaw){P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},begin,doAct:()=>{inp.act=true},nearTarget:()=>tgt,cc,C,lockers,set ctlv(v){ctl=v},get elapsed(){return elapsed},get flashMul(){return flashMul},spot,jv,get TM(){return TM.map(o=>[o.tag,+o.t.toFixed(2)])}};
 </script>
 </body>
 </html>
