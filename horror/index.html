@@ -350,7 +350,7 @@ function buildWorld(){
   const mm=new THREE.Mesh(new THREE.PlaneGeometry(.14,.14),lam({map:T.memo}));mm.position.set(3*C+.025,1.5,cc(3)+.3);mm.rotation.y=Math.PI/2;floorGroups[1].add(mm);
 }
 function placeKey(){
-  keyRoom=ROOMS.find(r=>r.name===KEYROOMS[Math.floor(rnd()*KEYROOMS.length)]);
+  const kn=KEYROOMS[Math.floor(rnd()*KEYROOMS.length)];keyRoom=ROOMS.find(r=>r.name===kn);
   const g=gridOf(keyRoom.fl),cells=[];
   for(let y=keyRoom.y0;y<=keyRoom.y1;y++)for(let x=keyRoom.x0;x<=keyRoom.x1;x++)if("dthpxy".includes(g[y][x]))cells.push([x,y,g[y][x]]);
   const [x,y,ch]=cells[Math.floor(rnd()*cells.length)];const top={d:.77,t:.76,h:1.22,p:1.13,x:.9,y:.6}[ch];
@@ -934,7 +934,7 @@ resize();requestAnimationFrame(loop);
 /* テスト用 */
 if(TEST)window.__G={step(n=1,dt=1/30){for(let i=0;i<n;i++)step(dt);render()},inp,P,M,ev,ROOMS,STAIRS,lockers,cc,C,F1,F2,
   get mode(){return mode},openMap,get deaths(){return deaths},get hasKey(){return hasKey},get ctl(){return ctl},get unlockP(){return unlockP},get fl(){return fl},get keyPos(){return keyPos},get keyRoom(){return keyRoom},get elapsed(){return elapsed},get TM(){return TM.map(o=>[o.tag,+o.t.toFixed(2)])},
-  tp(x,z,yaw,f){if(f&&f!==fl)showFloor(f);P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},begin,doAct:()=>{inp.act=true},nearTarget:()=>tgt,activateMonster,broadcast,spot,jv,showFloor};
+  say,sayNow,setObj,photoDraw,startPeek,canSee,tp(x,z,yaw,f){if(f&&f!==fl)showFloor(f);P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},begin,doAct:()=>{inp.act=true},nearTarget:()=>tgt,activateMonster,broadcast,spot,jv,showFloor};
 </script>
 </body>
 </html>
